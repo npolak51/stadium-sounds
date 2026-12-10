@@ -1,0 +1,510 @@
+/* Setup mode: where all editing lives. Calmer than Game mode, same tokens. */
+
+.setup-view {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+}
+
+.setup-view .mode-header {
+  margin-bottom: 0;
+}
+
+.setup-eyebrow {
+  color: var(--jersey);
+}
+
+[data-theme='day'] .setup-eyebrow {
+  color: #8a4b00;
+}
+
+.done-btn {
+  min-height: 48px;
+  padding: 0 1.1rem;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.game-day-row {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+
+.opponent-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  flex: 1 1 14rem;
+  max-width: 22rem;
+  font-size: 0.8rem;
+}
+
+/* Segmented control used for team and pad set */
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+}
+
+.seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.seg button.active {
+  background: var(--text);
+  color: var(--bg-dark);
+  font-weight: 800;
+}
+
+.seg-count {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.setup-tabs {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none;
+}
+
+.setup-tabs button {
+  flex-shrink: 0;
+  min-height: 48px;
+  padding: 0 1rem;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.setup-tabs button.active {
+  color: var(--text);
+  border-bottom-color: var(--primary-strong);
+}
+
+.setup-body {
+  min-width: 0;
+}
+
+/* Existing Manage / Playlists screens inside Setup: no extra outer spacing */
+.setup-body .manage-view,
+.setup-body .playlists-view {
+  padding: 0;
+}
+
+.setup-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.15rem;
+  border-radius: 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+}
+
+.setup-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.setup-card h2 {
+  margin: 0 0 0.15rem;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.75rem;
+  letter-spacing: 0.04em;
+}
+
+.setup-card p {
+  margin: 0;
+}
+
+.setup-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.setup-sub {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* ---------- Lineup ---------- */
+
+.lineup-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lineup-row {
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  border: 2px solid transparent;
+}
+
+.lineup-row.open {
+  border-color: var(--primary-strong);
+}
+
+.lineup-row.dragging {
+  position: relative;
+  z-index: 5;
+  box-shadow: var(--shadow);
+}
+
+.lineup-row-main {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 56px;
+  padding: 0 0.75rem 0 0.25rem;
+}
+
+.lineup-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 48px;
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.lineup-order {
+  width: 1.25rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.jersey-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 44px;
+  height: 40px;
+  padding: 0 0.3rem;
+  border-radius: 8px;
+  background: var(--bg-dark);
+  color: var(--jersey);
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.lineup-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.song-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 45%;
+  min-height: 40px;
+  padding: 0 0.6rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-soft);
+  font-size: 0.875rem;
+}
+
+.song-chip > svg:first-child {
+  flex-shrink: 0;
+  color: var(--primary-light);
+}
+
+.song-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-chip .flip,
+.flip {
+  transform: rotate(180deg);
+}
+
+.clip-editor {
+  padding: 0 0.9rem 0.9rem;
+}
+
+.clip-editor-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+}
+
+.clip-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.clip-editor-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+}
+
+.clip-editor-actions .spacer {
+  flex: 1;
+}
+
+.clip-editor-actions .btn-primary,
+.clip-editor-actions .btn-secondary {
+  min-height: 44px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  font-size: 0.95rem;
+  color: var(--text-soft);
+}
+
+.check input {
+  width: 20px;
+  height: 20px;
+}
+
+.no-song h3 {
+  margin: 0.5rem 0 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.no-song-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.no-song-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 52px;
+  padding: 0 0.75rem;
+  border-radius: 12px;
+  border: 1px dashed var(--border-strong);
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--text-soft);
+}
+
+.roster-textarea {
+  min-height: 10rem;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+/* ---------- Pads ---------- */
+
+.pads-when {
+  font-size: 0.85rem;
+}
+
+.setup-pad-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.6rem;
+}
+
+.setup-pad {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 72px;
+  padding: 0.5rem 0.6rem 0.5rem 1.4rem;
+  border-radius: 14px;
+  border: 1.5px solid var(--pad-offense-border);
+  background: var(--pad-offense-bg);
+  color: var(--pad-offense-text);
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  touch-action: manipulation;
+  cursor: grab;
+}
+
+.setup-pad.pad-defense {
+  border-color: var(--pad-defense-border);
+  background: var(--pad-defense-bg);
+  color: var(--pad-defense-text);
+}
+
+.setup-pad.pad-pre {
+  border-color: var(--pad-pre-border);
+  background: var(--pad-pre-bg);
+  color: var(--pad-pre-text);
+}
+
+.setup-pad.dragging {
+  z-index: 5;
+  box-shadow: var(--shadow);
+  cursor: grabbing;
+}
+
+.setup-pad-grip {
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0.6;
+}
+
+/* ---------- Display ---------- */
+
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.6rem;
+}
+
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 64px;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  text-align: left;
+}
+
+.theme-option > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.theme-option.active {
+  border-color: var(--primary-strong);
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  color: white;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.15);
+}
+
+.swatch.active {
+  border-color: var(--text);
+}
+
+@media (hover: hover) {
+  .seg button:not(.active):hover,
+  .setup-tabs button:not(.active):hover {
+    color: var(--text);
+  }
+  .song-chip:hover {
+    border-color: var(--primary);
+  }
+  .theme-option:not(.active):hover {
+    border-color: var(--border-strong);
+  }
+}
+
+@media (max-width: 600px) {
+  .song-chip {
+    max-width: 38%;
+  }
+
+  .lineup-order {
+    display: none;
+  }
+
+  .opponent-field {
+    max-width: none;
+  }
+
+  .setup-card {
+    padding: 0.9rem;
+  }
+}

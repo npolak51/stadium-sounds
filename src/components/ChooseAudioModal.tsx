@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { getAllStoredFiles, storeAudioFile } from '../lib/audioStorage'
-import { previewPlay, getAudioDuration, subscribe, seekToFullPosition, preloadBlobs } from '../lib/audioService'
+import { previewPlay, getAudioDuration, subscribe, preloadBlobs } from '../lib/audioService'
 import TimeInput from './TimeInput'
-import PreviewTimeBar from './PreviewTimeBar'
+import WaveformTrimmer from './WaveformTrimmer'
 import type { AudioAssignment } from '../types'
 import './ChooseAudioModal.css'
 
@@ -159,15 +159,16 @@ export default function ChooseAudioModal({
         {selectedFile && (
           <>
             {fileDuration != null && fileDuration > 0 && (
-              <PreviewTimeBar
+              <WaveformTrimmer
+                filePath={selectedFile}
                 fileDuration={fileDuration}
                 startTime={startTime}
                 endTime={endTime}
-                currentPosition={playbackPosition}
-                onSeek={(seconds) => {
-                  seekToFullPosition(seconds)
-                  setStartTime(seconds)
-                  setEndTime(seconds + duration)
+                playhead={playbackPosition}
+                onChange={(s, e) => {
+                  setStartTime(s)
+                  setEndTime(e)
+                  setDuration(e - s)
                 }}
               />
             )}

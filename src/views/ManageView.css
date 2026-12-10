@@ -129,7 +129,23 @@
 }
 
 .players-table select.input {
-  min-width: 8.5rem;
+  min-width: 7rem;
+}
+
+/* Keep names readable; the table scrolls sideways if the screen is too narrow */
+.players-table input.input:not(.input-small) {
+  min-width: 9rem;
+}
+
+@media (max-width: 960px) {
+  .players-table th,
+  .players-table td {
+    padding: 0.5rem 0.4rem;
+  }
+
+  .players-table .audio-cell-btn {
+    max-width: 9rem;
+  }
 }
 
 /* Walkup / pitcher cell: shows the assigned song, or an add button */

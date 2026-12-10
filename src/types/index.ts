@@ -32,6 +32,8 @@ export interface AudioAssignment {
   /** When true, each play resumes from the last stop position within start/end; after reaching end, next play restarts at start. */
   soundEffectSegmentResume?: boolean
   playlistOrder?: number
+  /** Position of a sound effect pad within its category (Game mode pads never move) */
+  padOrder?: number
 }
 
 export interface SavedPlaylist {
