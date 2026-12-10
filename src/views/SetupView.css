@@ -33,14 +33,6 @@
   gap: 0.75rem 1rem;
 }
 
-.opponent-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  flex: 1 1 14rem;
-  max-width: 22rem;
-  font-size: 0.8rem;
-}
 
 /* Segmented control used for team and pad set */
 .seg {
@@ -366,6 +358,142 @@
   margin-top: 1rem;
 }
 
+/* ---------- Lineup & bench ---------- */
+
+.new-game-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  margin-bottom: 1rem;
+}
+
+.new-game-text {
+  flex: 1 1 18rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.9rem;
+}
+
+.new-game-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--success);
+}
+
+.seg-small button {
+  min-height: 36px;
+  padding: 0 0.8rem;
+  font-size: 0.85rem;
+}
+
+.song-chip-empty {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+.bench-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.lineup-open {
+  font-size: 0.85rem;
+  padding: 0.25rem 0.25rem 0;
+}
+
+.bench-card {
+  margin-top: 1rem;
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+
+.bench-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.bench-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  min-height: 56px;
+  padding: 0.4rem 0.75rem;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.bench-song {
+  font-size: 0.85rem;
+  color: var(--text-soft);
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bench-list .btn-small {
+  min-height: 40px;
+}
+
+.swap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.swap-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 52px;
+  padding: 0 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  text-align: left;
+}
+
+@media (hover: hover) {
+  .swap-option:hover,
+  .bench-btn:hover {
+    border-color: var(--primary);
+    color: var(--text);
+  }
+}
+
+@media (max-width: 600px) {
+  .bench-btn-label,
+  .bench-song {
+    display: none;
+  }
+}
+
 /* ---------- Pads ---------- */
 
 .pads-when {
@@ -500,9 +628,6 @@
     display: none;
   }
 
-  .opponent-field {
-    max-width: none;
-  }
 
   .setup-card {
     padding: 0.9rem;

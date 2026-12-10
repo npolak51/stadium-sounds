@@ -129,6 +129,12 @@ export const SunIcon = (p: IconProps) => (
 export const MoonIcon = (p: IconProps) => (
   <Icon {...p}><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></Icon>
 )
+export const ArrowDownIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M12 5v14" /><path d="m6 13 6 6 6-6" /></Icon>
+)
+export const SwapIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M7 16 3 12l4-4" /><path d="M3 12h14" /><path d="m17 8 4 4-4 4" /></Icon>
+)
 export const ChevronDownIcon = (p: IconProps) => (
   <Icon {...p}><path d="m6 9 6 6 6-6" /></Icon>
 )

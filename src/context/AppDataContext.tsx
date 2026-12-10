@@ -18,6 +18,8 @@ interface AppDataContextValue {
   addPlayer: (name: string, number: string, team: TeamType) => void
   updatePlayer: (player: Player, name: string, number: string, team: TeamType) => void
   removePlayer: (player: Player) => void
+  /** Save a team's lineup: these players bat in this order, everyone else on the team is on the bench. */
+  setLineup: (team: TeamType, playerIdsInOrder: string[]) => void
   addAssignment: (assignment: AudioAssignment) => void
   updateAssignment: (assignment: AudioAssignment) => void
   removeAssignment: (assignment: AudioAssignment) => void
@@ -100,7 +102,28 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const updatePlayer = useCallback((player: Player, name: string, number: string, team: TeamType) => {
     setPlayers(prev =>
-      prev.map(p => (p.id === player.id ? { ...p, name, number, team } : p))
+      prev.map(p => {
+        if (p.id !== player.id) return p
+        const next = { ...p, name, number, team }
+        // Moving to another team takes the player out of this team's lineup
+        if (team !== p.team) delete next.lineupSlot
+        return next
+      })
+    )
+  }, [])
+
+  const setLineup = useCallback((team: TeamType, playerIdsInOrder: string[]) => {
+    const slot = new Map(playerIdsInOrder.map((id, i) => [id, i]))
+    setPlayers(prev =>
+      prev.map(p => {
+        if (p.team !== team) return p
+        const s = slot.get(p.id)
+        if (s === p.lineupSlot) return p
+        const next = { ...p }
+        if (s === undefined) delete next.lineupSlot
+        else next.lineupSlot = s
+        return next
+      })
     )
   }, [])
 
@@ -343,6 +366,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     addPlayer,
     updatePlayer,
     removePlayer,
+    setLineup,
     addAssignment,
     updateAssignment,
     removeAssignment,

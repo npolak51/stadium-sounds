@@ -7,6 +7,8 @@ export interface Player {
   name: string
   number: string
   team: TeamType
+  /** Spot in the saved batting lineup (0 = leadoff). Not set = on the bench. */
+  lineupSlot?: number
 }
 
 export type SoundEffectCategory = 'Pre/Postgame' | 'Offense' | 'Defense'

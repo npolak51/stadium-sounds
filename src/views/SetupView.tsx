@@ -19,7 +19,8 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useAppData } from '../context/AppDataContext'
-import { useGame, updateGame, SCHOOL_COLORS, type Theme } from '../lib/gameSettings'
+import { useGame, updateGame, startNewGame, SCHOOL_COLORS, type Theme } from '../lib/gameSettings'
+import { savedLineup, currentLineup, benchOf, walkupFor, type LineupSize } from '../lib/lineup'
 import { previewPlay, subscribe, stop, getAudioDuration, preloadBlobs } from '../lib/audioService'
 import type { AudioAssignment, Player, SoundEffectCategory, TeamType } from '../types'
 import WaveformTrimmer from '../components/WaveformTrimmer'
@@ -36,7 +37,9 @@ import {
   SunIcon,
   MoonIcon,
   CheckIcon,
-  ChevronDownIcon
+  ChevronDownIcon,
+  ArrowDownIcon,
+  SwapIcon
 } from '../components/Icons'
 import './ManageView.css'
 import './PlaylistsView.css'
@@ -152,20 +155,24 @@ function ClipEditor({
 
 function LineupRow({
   index,
-  assignment,
   player,
+  walkup,
   open,
   onToggle,
+  onAddSong,
+  onBench,
   children
 }: {
   index: number
-  assignment: AudioAssignment
-  player: Player | undefined
+  player: Player
+  walkup: AudioAssignment | undefined
   open: boolean
   onToggle: () => void
+  onAddSong: () => void
+  onBench: () => void
   children?: React.ReactNode
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: assignment.id })
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: player.id })
   return (
     <li
       ref={setNodeRef}
@@ -173,17 +180,28 @@ function LineupRow({
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
       <div className="lineup-row-main">
-        <span className="lineup-handle" {...attributes} {...listeners} aria-label={`Drag to reorder ${player?.name ?? ''}`}>
+        <span className="lineup-handle" {...attributes} {...listeners} aria-label={`Drag to reorder ${player.name}`}>
           <GripIcon size={18} />
         </span>
         <span className="lineup-order">{index + 1}</span>
-        <span className="jersey-badge">{player?.number || '–'}</span>
-        <span className="lineup-name">{player?.name || 'Unnamed player'}</span>
-        <button type="button" className="song-chip" onClick={onToggle} aria-expanded={open}>
-          <MusicIcon size={14} />
-          <span className="song-chip-name">{stripExt(assignment.fileName)}</span>
-          <span className="muted">{Math.round(assignment.endTime - assignment.startTime)}s</span>
-          <ChevronDownIcon size={16} className={open ? 'flip' : ''} />
+        <span className="jersey-badge">{player.number || '–'}</span>
+        <span className="lineup-name">{player.name || 'Unnamed player'}</span>
+        {walkup ? (
+          <button type="button" className="song-chip" onClick={onToggle} aria-expanded={open}>
+            <MusicIcon size={14} />
+            <span className="song-chip-name">{stripExt(walkup.fileName)}</span>
+            <span className="muted">{Math.round(walkup.endTime - walkup.startTime)}s</span>
+            <ChevronDownIcon size={16} className={open ? 'flip' : ''} />
+          </button>
+        ) : (
+          <button type="button" className="song-chip song-chip-empty" onClick={onAddSong}>
+            <PlusIcon size={14} />
+            Add walk-up
+          </button>
+        )}
+        <button type="button" className="bench-btn" onClick={onBench} aria-label={`Move ${player.name || 'player'} to the bench`}>
+          <ArrowDownIcon size={14} />
+          <span className="bench-btn-label">Bench</span>
         </button>
       </div>
       {open && children}
@@ -207,19 +225,27 @@ function parseRoster(text: string): { name: string; number: string }[] {
 }
 
 function LineupSection({ team }: { team: TeamType }) {
-  const { players, assignments, updateAssignment, addAssignment, removeAssignment, reorderPlayerMusic, addPlayer } =
-    useAppData()
+  const { players, assignments, updateAssignment, addAssignment, removeAssignment, addPlayer, setLineup } = useAppData()
+  const game = useGame()
+  const size = game.lineupSize[team]
   const [openId, setOpenId] = useState<string | null>(null)
   const [choosingFor, setChoosingFor] = useState<string | null>(null)
+  const [swapFor, setSwapFor] = useState<Player | null>(null)
   const [pasteOpen, setPasteOpen] = useState(false)
   const [pasteText, setPasteText] = useState('')
+  const [newGameNote, setNewGameNote] = useState(false)
 
-  const teamPlayers = players.filter(p => p.team === team)
-  const order = assignments
-    .filter(a => a.purpose === 'Player Music' && teamPlayers.some(p => p.id === a.player))
-    .sort((a, b) => (a.playerOrder ?? 0) - (b.playerOrder ?? 0))
-  const withoutSong = teamPlayers.filter(p => !order.some(a => a.player === p.id))
-  const ids = order.map(a => a.id)
+  const lineup = savedLineup(players, assignments, team, size)
+  const bench = benchOf(players, team, lineup)
+  const inGame = currentLineup(lineup, game.subs[team], players, team)
+  const subsActive = inGame.some((id, i) => id !== lineup[i])
+  const byId = (id: string) => players.find(p => p.id === id)
+
+  // Saving a lineup change here replaces this game's substitutions for the team
+  const save = (ids: string[]) => {
+    setLineup(team, ids)
+    if (game.subs[team]) updateGame(s => ({ subs: { ...s.subs, [team]: undefined } }))
+  }
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -230,10 +256,15 @@ function LineupSection({ team }: { team: TeamType }) {
   const onDragEnd = (e: DragEndEvent) => {
     const { active, over } = e
     if (!over || active.id === over.id) return
-    const from = ids.indexOf(active.id as string)
-    const to = ids.indexOf(over.id as string)
+    const from = lineup.indexOf(active.id as string)
+    const to = lineup.indexOf(over.id as string)
     if (from < 0 || to < 0) return
-    reorderPlayerMusic(arrayMove(ids, from, to))
+    save(arrayMove(lineup, from, to))
+  }
+
+  const setSize = (next: LineupSize) => {
+    updateGame(s => ({ lineupSize: { ...s.lineupSize, [team]: next } }))
+    if (lineup.length > next) save(lineup.slice(0, next))
   }
 
   const handleSaveChosen = (assignment: AudioAssignment) => {
@@ -249,66 +280,177 @@ function LineupSection({ team }: { team: TeamType }) {
   const parsed = parseRoster(pasteText)
 
   return (
-    <section className="setup-card" aria-labelledby="lineup-h">
-      <div className="setup-card-header">
-        <div>
-          <h2 id="lineup-h">Batting order</h2>
-          <p className="muted">
-            {order.length} batters · drag to reorder · tap a song to trim its clip
-          </p>
+    <>
+      <div className="new-game-bar">
+        <div className="new-game-text">
+          {subsActive ? (
+            <>
+              <strong>Substitutions are in effect for this game.</strong>
+              <span className="muted">They reset automatically when the app opens on a new day, or now:</span>
+            </>
+          ) : (
+            <span className="muted">
+              Substitutions made in Game mode reset automatically when the app opens on a new day.
+            </span>
+          )}
         </div>
-        <div className="setup-card-actions">
-          <button type="button" className="btn-secondary" onClick={() => updateGame(s => ({ batterIndex: { ...s.batterIndex, [team]: 0 } }))}>
-            Back to leadoff
-          </button>
-          <button type="button" className="btn-secondary" onClick={() => setPasteOpen(true)}>
-            Paste roster
-          </button>
-        </div>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => {
+            startNewGame()
+            setNewGameNote(true)
+            window.setTimeout(() => setNewGameNote(false), 2500)
+          }}
+        >
+          Start new game
+        </button>
+        {newGameNote && (
+          <span className="new-game-done" role="status">
+            <CheckIcon size={16} /> Lineup reset · leadoff is up
+          </span>
+        )}
       </div>
 
-      {order.length > 0 ? (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-          <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-            <ol className="lineup-list">
-              {order.map((a, i) => (
-                <LineupRow
-                  key={a.id}
-                  index={i}
-                  assignment={a}
-                  player={players.find(p => p.id === a.player)}
-                  open={openId === a.id}
-                  onToggle={() => setOpenId(openId === a.id ? null : a.id)}
-                >
-                  <ClipEditor
-                    key={`${a.id}-${a.filePath}`}
-                    assignment={a}
-                    onSave={updateAssignment}
-                    onReplace={() => setChoosingFor(a.player ?? null)}
-                  />
-                </LineupRow>
-              ))}
-            </ol>
-          </SortableContext>
-        </DndContext>
-      ) : (
-        <p className="empty-hint">No walk-up songs for {team} yet. Add players in Roster, then give them songs here.</p>
-      )}
+      <section className="setup-card" aria-labelledby="lineup-h">
+        <div className="setup-card-header">
+          <div>
+            <h2 id="lineup-h">
+              Lineup · {lineup.length}
+              {lineup.length < size ? ` of ${size}` : ''}
+            </h2>
+            <p className="muted">Drag to set the batting order · tap a song to trim its clip</p>
+          </div>
+          <div className="seg seg-small" role="group" aria-label="Lineup size">
+            <button type="button" className={size === 9 ? 'active' : ''} aria-pressed={size === 9} onClick={() => setSize(9)}>
+              9 batters
+            </button>
+            <button type="button" className={size === 10 ? 'active' : ''} aria-pressed={size === 10} onClick={() => setSize(10)}>
+              10 · DH
+            </button>
+          </div>
+        </div>
 
-      {withoutSong.length > 0 && (
-        <div className="no-song">
-          <h3>No walk-up yet</h3>
-          <ul className="no-song-list">
-            {withoutSong.map(p => (
-              <li key={p.id}>
-                <span className="jersey-badge">{p.number || '–'}</span>
-                <span className="lineup-name">{p.name || 'Unnamed player'}</span>
-                <button type="button" className="btn-secondary btn-small" onClick={() => setChoosingFor(p.id)}>
-                  <PlusIcon size={14} /> Add song
-                </button>
-              </li>
-            ))}
+        {lineup.length > 0 ? (
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <SortableContext items={lineup} strategy={verticalListSortingStrategy}>
+              <ol className="lineup-list">
+                {lineup.map((id, i) => {
+                  const p = byId(id)
+                  if (!p) return null
+                  const w = walkupFor(assignments, id)
+                  return (
+                    <LineupRow
+                      key={id}
+                      index={i}
+                      player={p}
+                      walkup={w}
+                      open={!!w && openId === id}
+                      onToggle={() => setOpenId(openId === id ? null : id)}
+                      onAddSong={() => setChoosingFor(id)}
+                      onBench={() => save(lineup.filter(x => x !== id))}
+                    >
+                      {w && (
+                        <ClipEditor
+                          key={`${w.id}-${w.filePath}`}
+                          assignment={w}
+                          onSave={updateAssignment}
+                          onReplace={() => setChoosingFor(id)}
+                        />
+                      )}
+                    </LineupRow>
+                  )
+                })}
+              </ol>
+            </SortableContext>
+          </DndContext>
+        ) : (
+          <p className="empty-hint">Nobody in the {team} lineup yet. Add players from the bench below.</p>
+        )}
+        {lineup.length < size && bench.length > 0 && (
+          <p className="muted lineup-open">
+            {size - lineup.length} open spot{size - lineup.length === 1 ? '' : 's'} · add players from the bench
+          </p>
+        )}
+      </section>
+
+      <section className="setup-card bench-card" aria-labelledby="bench-h">
+        <div className="setup-card-header">
+          <div>
+            <h2 id="bench-h">Bench · {bench.length}</h2>
+            <p className="muted">
+              {lineup.length < size ? 'Add a player to the lineup, or swap one in for a starter' : 'Swap a player in for a starter'}
+            </p>
+          </div>
+          <div className="setup-card-actions">
+            <button type="button" className="btn-secondary" onClick={() => setPasteOpen(true)}>
+              Paste roster
+            </button>
+          </div>
+        </div>
+        {bench.length > 0 ? (
+          <ul className="bench-list">
+            {bench.map(p => {
+              const w = walkupFor(assignments, p.id)
+              return (
+                <li key={p.id}>
+                  <span className="jersey-badge">{p.number || '–'}</span>
+                  <span className="lineup-name">{p.name || 'Unnamed player'}</span>
+                  <span className={`bench-song ${w ? '' : 'muted'}`}>{w ? stripExt(w.fileName) : 'No walk-up song'}</span>
+                  {lineup.length < size && (
+                    <button type="button" className="btn-primary btn-small" onClick={() => save([...lineup, p.id])}>
+                      <PlusIcon size={14} /> Add to lineup
+                    </button>
+                  )}
+                  {lineup.length > 0 && (
+                    <button type="button" className="btn-secondary btn-small" onClick={() => setSwapFor(p)}>
+                      <SwapIcon size={14} /> Swap in for…
+                    </button>
+                  )}
+                </li>
+              )
+            })}
           </ul>
+        ) : (
+          <p className="empty-hint">Everyone on {team} is in the lineup. Add players in Roster or with Paste roster.</p>
+        )}
+      </section>
+
+      {swapFor && (
+        <div className="modal-overlay" onClick={() => setSwapFor(null)}>
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="swap-h" onClick={e => e.stopPropagation()}>
+            <h3 id="swap-h">
+              Swap in #{swapFor.number} {swapFor.name} for…
+            </h3>
+            <div className="swap-list">
+              {lineup.map((id, i) => {
+                const p = byId(id)
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className="swap-option"
+                    onClick={() => {
+                      const next = [...lineup]
+                      next[i] = swapFor.id
+                      save(next)
+                      setSwapFor(null)
+                    }}
+                  >
+                    <span className="lineup-order">{i + 1}</span>
+                    <span className="jersey-badge">{p?.number || '–'}</span>
+                    <span className="lineup-name">{p?.name || 'Unnamed player'}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <p className="muted">The player you pick moves to the bench; {swapFor.name || 'the new player'} takes that spot.</p>
+            <div className="modal-actions">
+              <button type="button" className="btn-secondary" onClick={() => setSwapFor(null)}>
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -327,7 +469,7 @@ function LineupSection({ team }: { team: TeamType }) {
           <div className="modal" onClick={e => e.stopPropagation()}>
             <h3>Paste roster · {team}</h3>
             <label className="field-label" htmlFor="roster-paste">
-              One player per line, like “12 Tyler Okafor”
+              One player per line, like “12 Tyler Okafor”. New players go on the bench.
             </label>
             <textarea
               id="roster-paste"
@@ -362,7 +504,7 @@ function LineupSection({ team }: { team: TeamType }) {
           </div>
         </div>
       )}
-    </section>
+    </>
   )
 }
 
@@ -545,15 +687,6 @@ export default function SetupView({ onDone }: { onDone: () => void }) {
             </button>
           ))}
         </div>
-        <label className="opponent-field">
-          <span className="muted">Today’s opponent</span>
-          <input
-            className="input"
-            value={game.opponent}
-            onChange={e => updateGame({ opponent: e.target.value })}
-            placeholder="e.g. Lincoln"
-          />
-        </label>
       </div>
 
       <nav className="setup-tabs" aria-label="Setup sections">
