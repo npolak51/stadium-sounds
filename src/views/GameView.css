@@ -3,6 +3,7 @@
   flex-direction: column;
   gap: 1.5rem;
   /* leave room for the fixed playback bar */
+  /* Fallback only: GameView measures the bar and updates this as it resizes */
   --playback-bar-height: 80px;
   padding-bottom: calc(var(--playback-bar-height) + 1rem);
 }
@@ -58,7 +59,8 @@
   grid-template-columns: minmax(10rem, 16rem) 1fr minmax(7rem, 9rem) auto;
   align-items: center;
   gap: 1.25rem;
-  padding: 0.75rem 1.5rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  padding: 0.75rem calc(1.5rem + env(safe-area-inset-right, 0px))
+    calc(0.75rem + env(safe-area-inset-bottom, 0px)) calc(1.5rem + env(safe-area-inset-left, 0px));
   background: color-mix(in srgb, var(--bg-card) 94%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -750,13 +752,29 @@
   gap: 0.5rem;
 }
 
+/* ---------- Portrait tablets and other mid-width screens ----------
+   The one-row bar needs about 900px. Below that, use two rows:
+   what's playing + buttons on top, position + volume underneath. */
+
+@media (min-width: 601px) and (max-width: 959px) {
+  .playback-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'now controls'
+      'progress volume';
+    gap: 0.6rem 1.25rem;
+    padding-top: 0.7rem;
+  }
+
+  .now-playing { grid-area: now; }
+  .playback-progress { grid-area: progress; }
+  .playback-volume { grid-area: volume; }
+  .playback-controls { grid-area: controls; }
+}
+
 /* ---------- Phones ---------- */
 
 @media (max-width: 600px) {
-  .game-view {
-    --playback-bar-height: 148px;
-  }
-
   .game-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -783,7 +801,8 @@
       'progress progress'
       'volume volume';
     gap: 0.5rem 0.75rem;
-    padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
+    padding: 0.6rem calc(1rem + env(safe-area-inset-right, 0px))
+      calc(0.6rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px));
   }
 
   .now-playing { grid-area: now; }

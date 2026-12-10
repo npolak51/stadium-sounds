@@ -423,10 +423,27 @@ export default function GameView() {
       nowPlayingTitle = stripExt(playbackTrackLabel(current))
     }
   }
+  // Reserve exactly as much space under the content as the fixed playback bar
+  // takes up, whatever its height at the current screen size and orientation.
+  const gameViewRef = useRef<HTMLDivElement>(null)
+  const playbackBarRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const view = gameViewRef.current
+    const bar = playbackBarRef.current
+    if (!view || !bar || typeof ResizeObserver === 'undefined') return
+    const update = () => {
+      view.style.setProperty('--playback-bar-height', `${Math.ceil(bar.getBoundingClientRect().height)}px`)
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(bar)
+    return () => observer.disconnect()
+  }, [])
+
   const progressPct = `${Math.round((playbackState?.progress ?? 0) * 1000) / 10}%`
 
   return (
-    <div className="game-view">
+    <div className="game-view" ref={gameViewRef}>
       {playError && (
         <div className="play-error-toast" role="alert">
           {playError}
@@ -754,6 +771,7 @@ export default function GameView() {
 
       {/* Playback bar - always visible so STOP never moves */}
       <div
+        ref={playbackBarRef}
         className={`playback-bar ${current ? 'has-track' : ''} ${isPlaying ? 'is-playing' : ''} ${isPlaylistMode ? 'playlist-mode' : ''}`}
         role="region"
         aria-label="Playback controls"
