@@ -13,6 +13,7 @@ import {
   type PlaybackState
 } from '../lib/audioService'
 import { useGame, updateGame, type Half } from '../lib/gameSettings'
+import { savedLineup, currentLineup, benchOf, walkupFor, ordinal } from '../lib/lineup'
 import type { Player, AudioAssignment, SavedPlaylist, SoundEffectCategory } from '../types'
 import {
   PlayIcon,
@@ -28,8 +29,6 @@ import {
   BallIcon,
   DuckIcon,
   SkipIcon,
-  MinusIcon,
-  PlusIcon,
   MusicIcon,
   SunIcon,
   MoonIcon,
@@ -190,6 +189,167 @@ function PlayerName({ player }: { player: Player | undefined }) {
   )
 }
 
+/**
+ * Tap does one thing, press-and-hold (~0.55 s) another. Used on jersey numbers in the
+ * batting order: tap jumps to that batter, hold opens the substitution sheet.
+ * Keyboard: Enter/Space = tap, Shift+Enter or the context-menu key = hold.
+ */
+function useTapOrHold(onTap: () => void, onHold: () => void) {
+  const timer = useRef<number | null>(null)
+  const held = useRef(false)
+  const clear = () => {
+    if (timer.current) {
+      clearTimeout(timer.current)
+      timer.current = null
+    }
+  }
+  return {
+    onPointerDown: () => {
+      held.current = false
+      clear()
+      timer.current = window.setTimeout(() => {
+        held.current = true
+        timer.current = null
+        if (navigator.vibrate) navigator.vibrate(15)
+        onHold()
+      }, 550)
+    },
+    onPointerUp: () => {
+      const wasTimed = timer.current != null
+      clear()
+      if (wasTimed && !held.current) onTap()
+    },
+    onPointerLeave: clear,
+    onPointerCancel: clear,
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === 'ContextMenu' || (e.key === 'Enter' && e.shiftKey)) {
+        e.preventDefault()
+        onHold()
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        onTap()
+      }
+    }
+  }
+}
+
+function OrderDot({
+  label,
+  number,
+  state,
+  onTap,
+  onHold
+}: {
+  label: string
+  number: string
+  state: 'current' | 'done' | 'upcoming'
+  onTap: () => void
+  onHold: () => void
+}) {
+  const handlers = useTapOrHold(onTap, onHold)
+  return (
+    <button
+      type="button"
+      className={`order-dot ${state}`}
+      aria-label={`${label}. Tap to jump here, press and hold to substitute`}
+      aria-current={state === 'current' ? 'true' : undefined}
+      {...handlers}
+    >
+      {number}
+    </button>
+  )
+}
+
+function HeroNumber({ number, onHold }: { number: string; onHold: () => void }) {
+  const handlers = useTapOrHold(() => {}, onHold)
+  return (
+    <button type="button" className="display-num hero-num" aria-label={`Number ${number}. Press and hold to substitute`} {...handlers}>
+      {number}
+    </button>
+  )
+}
+
+/** Bottom sheet: pick a bench player to replace the batter in this lineup spot. */
+function SubstituteSheet({
+  outgoing,
+  spot,
+  bench,
+  songFor,
+  onPick,
+  onClose
+}: {
+  outgoing: Player
+  spot: number
+  bench: Player[]
+  songFor: (id: string) => string | null
+  onPick: (playerId: string) => void
+  onClose: () => void
+}) {
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    cancelRef.current?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="sheet-overlay" onClick={onClose}>
+      <section
+        className="sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sub-title"
+        onClick={e => e.stopPropagation()}
+      >
+        <span className="sheet-grabber" aria-hidden="true" />
+        <div className="sheet-header">
+          <div>
+            <span className="label-caps">Substitute · batting {ordinal(spot + 1)}</span>
+            <h2 id="sub-title" className="sheet-title">
+              Who replaces <span className="display-num">{outgoing.number || '–'}</span> {outgoing.name || 'this batter'}?
+            </h2>
+          </div>
+          <button ref={cancelRef} type="button" className="btn-secondary sheet-cancel" onClick={onClose}>
+            Cancel
+          </button>
+        </div>
+        <span className="label-caps">Bench · {bench.length}</span>
+        {bench.length > 0 ? (
+          <div className="sheet-list">
+            {bench.map(p => {
+              const song = songFor(p.id)
+              return (
+                <button key={p.id} type="button" className="sheet-player" onClick={() => onPick(p.id)}>
+                  <span className="jersey-tile">{p.number || '–'}</span>
+                  <span className="sheet-player-text">
+                    <span className="sheet-player-name">{p.name || 'Unnamed player'}</span>
+                    <span className={song ? 'sheet-player-song' : 'sheet-player-song muted'}>
+                      {song ? `Walk-up · ${song}` : 'No walk-up song yet'}
+                    </span>
+                  </span>
+                  <span className="sheet-sub-in">
+                    Sub in
+                    <ArrowRightIcon size={18} />
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          <p className="empty-hint">Nobody is on the bench. Add players to the team in Setup → Roster.</p>
+        )}
+        <p className="sheet-note">
+          The new player bats {ordinal(spot + 1)}. {outgoing.name || 'This batter'} moves to the bench. Substitutions reset when
+          the next game starts.
+        </p>
+      </section>
+    </div>
+  )
+}
+
 const PAD_KIND: Record<SoundEffectCategory, string> = {
   Offense: 'offense',
   Defense: 'defense',
@@ -201,7 +361,7 @@ const PAD_KIND: Record<SoundEffectCategory, string> = {
 export default function GameView({ onUnlock }: { onUnlock: () => void }) {
   const { players, assignments, savedPlaylists, loadPlaylist, deletePlaylist } = useAppData()
   const game = useGame()
-  const { team, half, inning } = game
+  const { team, half } = game
 
   const [playbackState, setPlaybackState] = useState<PlaybackState | null>(null)
   const [currentPlayingPlayerId, setCurrentPlayingPlayerId] = useState<string | null>(null)
@@ -221,29 +381,40 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
   const playerOf = (a: AudioAssignment | undefined) =>
     a ? players.find(p => p.id === a.player) : undefined
 
-  // Batting order = this team's walk-up songs, in their saved order
-  const battingOrder = assignments
-    .filter(a => a.purpose === 'Player Music' && teamOf(a) === team)
-    .sort((a, b) => (a.playerOrder ?? 0) - (b.playerOrder ?? 0))
+  // Batting order: the lineup saved in Setup, with this game's substitutions
+  const lineup = currentLineup(
+    savedLineup(players, assignments, team, game.lineupSize[team]),
+    game.subs[team],
+    players,
+    team
+  )
+  const playerById = (id: string | undefined) => (id ? players.find(p => p.id === id) : undefined)
+  // Every pitcher entrance on the team, lineup or not, by jersey number
   const pitchers = assignments
     .filter(a => a.purpose === 'Pitcher Entrance' && teamOf(a) === team)
-    .sort((a, b) => (a.playerOrder ?? 0) - (b.playerOrder ?? 0))
+    .sort((a, b) => (parseInt(playerOf(a)?.number ?? '') || 999) - (parseInt(playerOf(b)?.number ?? '') || 999))
+  const [subSpot, setSubSpot] = useState<number | null>(null)
   const soundEffects = assignments.filter(a => a.purpose === 'Sound Effect')
   const hasSegmentResumeSoundEffects = soundEffects.some(a => a.soundEffectSegmentResume)
   const playlistItems = assignments
     .filter(a => a.purpose === 'In-Game Playlist')
     .sort((a, b) => (a.playlistOrder ?? 0) - (b.playlistOrder ?? 0))
 
-  const n = battingOrder.length
+  const n = lineup.length
   const batterIdx = n ? Math.min(game.batterIndex[team] ?? 0, n - 1) : 0
-  const atBat = battingOrder[batterIdx]
-  const onDeck = n > 1 ? battingOrder[(batterIdx + 1) % n] : undefined
-  const inHole = n > 2 ? battingOrder[(batterIdx + 2) % n] : undefined
+  const atBatId = lineup[batterIdx]
+  const atBat = walkupFor(assignments, atBatId)
+  const onDeckId = n > 1 ? lineup[(batterIdx + 1) % n] : undefined
+  const inHoleId = n > 2 ? lineup[(batterIdx + 2) % n] : undefined
   const setBatter = (i: number) =>
     updateGame(s => ({ batterIndex: { ...s.batterIndex, [team]: ((i % n) + n) % n } }))
 
-  const pitcher = pitchers.find(p => p.id === game.pitcherId[team]) ?? pitchers[0]
-  const setPitcher = (id: string) => updateGame(s => ({ pitcherId: { ...s.pitcherId, [team]: id } }))
+  const substitute = (spot: number, incomingId: string) => {
+    const next = [...lineup]
+    next[spot] = incomingId
+    updateGame(s => ({ subs: { ...s.subs, [team]: next } }))
+    setSubSpot(null)
+  }
 
   const halfCategory: SoundEffectCategory = half === 'batting' ? 'Offense' : 'Defense'
   const padCategory: SoundEffectCategory = showPrePost ? 'Pre/Postgame' : halfCategory
@@ -415,17 +586,14 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
   }, [])
 
   const progressPct = `${Math.round((playbackState?.progress ?? 0) * 1000) / 10}%`
-  const atBatPlayer = playerOf(atBat)
-  const pitcherPlayer = playerOf(pitcher)
+  const atBatPlayer = playerById(atBatId)
+  const subOutgoing = subSpot != null ? playerById(lineup[subSpot]) : undefined
 
   return (
     <div className="game-view mode-page" ref={gameViewRef}>
       <header className="mode-header">
         <div className="mode-header-text">
-          <span className="eyebrow">
-            {team}
-            {game.opponent.trim() ? ` · vs. ${game.opponent.trim()}` : ''}
-          </span>
+          <span className="eyebrow">{team}</span>
           <h1 className="mode-title">Stadium Sounds</h1>
         </div>
         <div className="mode-header-actions">
@@ -476,57 +644,43 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
           <BallIcon size={18} />
           We're in the field
         </button>
-        <div className="inning-stepper">
-          <button
-            type="button"
-            onClick={() => updateGame({ inning: Math.max(1, inning - 1) })}
-            aria-label="Previous inning"
-            disabled={inning <= 1}
-          >
-            <MinusIcon size={16} />
-          </button>
-          <span className="inning-label" aria-live="polite">
-            Inn {inning}
-          </span>
-          <button type="button" onClick={() => updateGame({ inning: inning + 1 })} aria-label="Next inning">
-            <PlusIcon size={16} />
-          </button>
-        </div>
       </div>
 
       {half === 'batting' ? (
         <section className="hero-card" aria-label="Now batting">
-          {atBat ? (
+          {atBatPlayer ? (
             <>
               <div className="hero-top">
-                <span className="display-num hero-num">{atBatPlayer?.number || '–'}</span>
+                <HeroNumber number={atBatPlayer.number || '–'} onHold={() => setSubSpot(batterIdx)} />
                 <div className="hero-text">
                   <span className="label-caps">
-                    Now batting · {batterIdx + 1} of {n}
+                    Now batting · {ordinal(batterIdx + 1)} of {n}
                   </span>
-                  <span className="hero-name">{atBatPlayer?.name || 'Unnamed player'}</span>
+                  <span className="hero-name">{atBatPlayer.name || 'Unnamed player'}</span>
                   <span className="hero-song">
                     <MusicIcon size={16} />
-                    {stripExt(atBat.fileName)} · {formatTime(atBat.startTime)} – {formatTime(atBat.endTime)}
+                    {atBat
+                      ? `${stripExt(atBat.fileName)} · ${formatTime(atBat.startTime)} – ${formatTime(atBat.endTime)}`
+                      : 'No walk-up song · add one in Setup → Lineup'}
                   </span>
                 </div>
               </div>
               <BigPlayButton
                 label="walk-up"
                 assignment={atBat}
-                isActive={currentPlayingPlayerId === atBat.player}
+                isActive={currentPlayingPlayerId === atBatId}
                 playbackState={playbackState}
                 disabled={!preloadReady}
-                onPlay={() => void playAssignment(atBat)}
+                onPlay={() => atBat && void playAssignment(atBat)}
               />
               <div className="on-deck-row">
                 <div className="deck-card">
                   <span className="label-caps">On deck</span>
-                  <PlayerName player={playerOf(onDeck)} />
+                  <PlayerName player={playerById(onDeckId)} />
                 </div>
                 <div className="deck-card">
                   <span className="label-caps">In the hole</span>
-                  <PlayerName player={playerOf(inHole)} />
+                  <PlayerName player={playerById(inHoleId)} />
                 </div>
                 <button
                   type="button"
@@ -538,81 +692,82 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
                   <ArrowRightIcon size={18} />
                 </button>
               </div>
-              <div className="order-strip" role="group" aria-label="Batting order: tap a number to jump to that batter">
-                {battingOrder.map((a, i) => {
-                  const p = playerOf(a)
-                  const state = i === batterIdx ? 'current' : i < batterIdx ? 'done' : 'upcoming'
+              <div className="order-strip" role="group" aria-label="Batting order">
+                {lineup.map((id, i) => {
+                  const p = playerById(id)
                   return (
-                    <button
-                      key={a.id}
-                      type="button"
-                      className={`order-dot ${state}`}
-                      onClick={() => setBatter(i)}
-                      aria-label={`${i + 1}. #${p?.number ?? ''} ${p?.name ?? ''}`}
-                      aria-current={i === batterIdx ? 'true' : undefined}
-                    >
-                      {p?.number || i + 1}
-                    </button>
+                    <OrderDot
+                      key={id}
+                      label={`${ordinal(i + 1)}: #${p?.number ?? ''} ${p?.name ?? ''}`}
+                      number={p?.number || String(i + 1)}
+                      state={i === batterIdx ? 'current' : i < batterIdx ? 'done' : 'upcoming'}
+                      onTap={() => setBatter(i)}
+                      onHold={() => setSubSpot(i)}
+                    />
                   )
                 })}
-                <span className="order-hint">Tap a number to jump</span>
+                <span className="order-hint">Tap to jump · hold to sub</span>
               </div>
             </>
           ) : (
             <p className="empty-hint">
-              No batting order for {team} yet. Unlock Setup and add walk-up songs in Lineup.
+              No lineup for {team} yet. Unlock Setup and add players to the lineup.
             </p>
           )}
         </section>
       ) : (
-        <section className="hero-card" aria-label="On the mound">
-          {pitcher ? (
-            <>
-              <div className="hero-top">
-                <span className="display-num hero-num">{pitcherPlayer?.number || '–'}</span>
-                <div className="hero-text">
-                  <span className="label-caps">On the mound</span>
-                  <span className="hero-name">{pitcherPlayer?.name || 'Unnamed player'}</span>
-                  <span className="hero-song">
-                    <MusicIcon size={16} />
-                    Entrance · {stripExt(pitcher.fileName)} · {clipLength(pitcher)}s
-                  </span>
-                </div>
-              </div>
-              <BigPlayButton
-                label="pitcher entrance"
-                assignment={pitcher}
-                isActive={currentPlayingPitcherEntranceId === pitcher.id}
-                playbackState={playbackState}
-                disabled={!preloadReady}
-                onPlay={() => void playAssignment(pitcher)}
-              />
-              {pitchers.length > 1 && (
-                <div className="pitching-change">
-                  <span className="label-caps">Pitching change</span>
-                  <div className="pitching-change-options">
-                    {pitchers
-                      .filter(p => p.id !== pitcher.id)
-                      .map(p => (
-                        <button key={p.id} type="button" className="deck-card as-button" onClick={() => setPitcher(p.id)}>
-                          <PlayerName player={playerOf(p)} />
-                        </button>
-                      ))}
-                  </div>
-                </div>
-              )}
-            </>
+        <section className="hero-card" aria-label="Pitcher entrances">
+          <div className="pitcher-header">
+            <h2 className="pitcher-title">Pitcher entrance</h2>
+            <span className="pads-hint">Tap whoever's taking the mound</span>
+          </div>
+          {pitchers.length > 0 ? (
+            <div className="pitcher-grid">
+              {pitchers.map(a => {
+                const p = playerOf(a)
+                const isActive = currentPlayingPitcherEntranceId === a.id && current?.id === a.id
+                const progress = isActive ? (playbackState?.progress ?? 0) : 0
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    className={`pitcher-tile ${isActive ? 'active' : ''}`}
+                    onClick={() => void playAssignment(a)}
+                    disabled={!preloadReady}
+                    aria-pressed={isActive}
+                    aria-label={`Pitcher entrance for #${p?.number ?? ''} ${p?.name ?? ''}: ${stripExt(a.fileName)}`}
+                  >
+                    {isActive && (
+                      <svg className="pad-ring pitcher-ring" width="28" height="28" viewBox="0 0 36 36" aria-hidden="true">
+                        <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="4" />
+                        <circle
+                          cx="18"
+                          cy="18"
+                          r="15"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                          strokeLinecap="round"
+                          strokeDasharray={`${(progress * 94.25).toFixed(1)} 94.25`}
+                          transform="rotate(-90 18 18)"
+                        />
+                      </svg>
+                    )}
+                    <span className="pitcher-num">{p?.number || '–'}</span>
+                    <span className="pitcher-name">{p?.name || 'Unnamed player'}</span>
+                    <span className="pitcher-song">
+                      {stripExt(a.fileName)} ·{' '}
+                      {isActive && playbackState
+                        ? `${formatTime(playbackState.currentTime)} / ${formatTime(playbackState.currentTime + playbackState.remainingTime)}`
+                        : `${clipLength(a)}s`}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
           ) : (
             <p className="empty-hint">
-              No pitcher entrances for {team} yet. Unlock Setup and add them in Roster.
-            </p>
-          )}
-          {atBat && (
-            <p className="next-up-note">
-              <BatIcon size={18} />
-              <span>
-                Next time up, you lead off with <PlayerName player={atBatPlayer} />.
-              </span>
+              No pitcher entrance songs for {team} yet. Unlock Setup and add them in Roster.
             </p>
           )}
         </section>
@@ -784,6 +939,20 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
           </div>
         )}
       </section>
+
+      {subSpot != null && subOutgoing && (
+        <SubstituteSheet
+          outgoing={subOutgoing}
+          spot={subSpot}
+          bench={benchOf(players, team, lineup)}
+          songFor={id => {
+            const w = walkupFor(assignments, id)
+            return w ? stripExt(w.fileName) : null
+          }}
+          onPick={id => substitute(subSpot, id)}
+          onClose={() => setSubSpot(null)}
+        />
+      )}
 
       {showLoadPlaylist && (
         <div className="modal-overlay" onClick={() => setShowLoadPlaylist(false)}>

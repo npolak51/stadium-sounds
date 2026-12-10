@@ -176,38 +176,9 @@
   font-weight: 800;
 }
 
-.inning-stepper {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding-left: 0.25rem;
-}
 
-.inning-stepper button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 44px;
-  padding: 0;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text-muted);
-}
 
-.inning-stepper button:disabled {
-  opacity: 0.35;
-}
 
-.inning-label {
-  min-width: 3.4rem;
-  text-align: center;
-  font-family: var(--font-display);
-  font-size: 1.6rem;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-}
 
 /* ---------- Hero card: now batting / on the mound ---------- */
 
@@ -229,6 +200,17 @@
 }
 
 .hero-num {
+  /* it's a button: press and hold to substitute */
+  border: none;
+  background: none;
+  padding-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
+  border-radius: 12px;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   flex-shrink: 0;
   min-width: 9rem;
   padding-top: 0.6rem;
@@ -381,6 +363,10 @@
 }
 
 .order-dot {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -451,6 +437,239 @@
 .next-up-note > svg {
   flex-shrink: 0;
   color: var(--text-muted);
+}
+
+/* ---------- Pitcher entrance grid ---------- */
+
+.pitcher-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.pitcher-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.9rem;
+  letter-spacing: 0.04em;
+}
+
+.pitcher-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.pitcher-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-height: 124px;
+  padding: 0.85rem 1rem;
+  border-radius: 18px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  text-align: left;
+  transition: transform 0.08s;
+}
+
+.pitcher-tile:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.pitcher-num {
+  font-family: var(--font-display);
+  font-size: 3.25rem;
+  line-height: 0.9;
+  color: var(--jersey);
+}
+
+.pitcher-name {
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.pitcher-song {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pitcher-tile.active {
+  border: 2px solid var(--success-light);
+  background: var(--success);
+  color: var(--on-success);
+}
+
+.pitcher-tile.active .pitcher-num,
+.pitcher-tile.active .pitcher-song {
+  color: inherit;
+}
+
+.pitcher-ring {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+}
+
+.pitcher-tile:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* ---------- Substitution sheet ---------- */
+
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(5, 8, 12, 0.72);
+}
+
+.sheet {
+  width: 100%;
+  max-width: 820px;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.85rem calc(1.5rem + env(safe-area-inset-right, 0px))
+    calc(1.5rem + env(safe-area-inset-bottom, 0px)) calc(1.5rem + env(safe-area-inset-left, 0px));
+  border-radius: 26px 26px 0 0;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-strong);
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5);
+  animation: sheet-up 0.18s ease-out;
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet { animation: none; }
+}
+
+.sheet-grabber {
+  align-self: center;
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--border-strong);
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sheet-title {
+  margin: 0.2rem 0 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.sheet-title .display-num {
+  font-size: 2rem;
+}
+
+.sheet-cancel {
+  min-height: 48px;
+  flex-shrink: 0;
+}
+
+.sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sheet-player {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 72px;
+  padding: 0 1rem;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  text-align: left;
+}
+
+.jersey-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 52px;
+  height: 48px;
+  border-radius: 10px;
+  background: var(--bg-dark);
+  color: var(--jersey);
+  font-family: var(--font-display);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.sheet-player-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sheet-player-name {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.sheet-player-song {
+  font-size: 0.875rem;
+  color: var(--text-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-sub-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--success);
+}
+
+.sheet-note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-soft);
+}
+
+@media (hover: hover) {
+  .pitcher-tile:hover:not(:disabled):not(.active),
+  .sheet-player:hover {
+    border-color: var(--primary);
+  }
 }
 
 /* ---------- Pads ---------- */
@@ -1049,7 +1268,6 @@
   }
   .half-toggle > button:not(.active):hover,
   .pad-tabs button:not(.active):hover,
-  .inning-stepper button:hover:not(:disabled),
   .icon-square:hover,
   .icon-btn:not(.active):hover,
   .unlock-btn:hover,
@@ -1109,14 +1327,7 @@
     font-size: 0.9rem;
   }
 
-  .inning-label {
-    min-width: 2.6rem;
-    font-size: 1.3rem;
-  }
 
-  .inning-stepper button {
-    width: 32px;
-  }
 
   .hero-card {
     padding: 1rem;
@@ -1180,8 +1391,25 @@
     display: none;
   }
 
-  .pad-grid {
+  .pad-grid,
+  .pitcher-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pitcher-tile {
+    min-height: 104px;
+  }
+
+  .pitcher-num {
+    font-size: 2.6rem;
+  }
+
+  .sheet-title {
+    font-size: 1.25rem;
+  }
+
+  .sheet-sub-in {
+    display: none;
   }
 
   .pad {

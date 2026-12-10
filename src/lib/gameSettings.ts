@@ -2,50 +2,73 @@
 // reload mid-game comes back to the same half-inning, batter and pitcher.
 import { useSyncExternalStore } from 'react'
 import type { TeamType } from '../types'
+import type { LineupSize } from './lineup'
 
 export type Theme = 'night' | 'day'
 export type Half = 'batting' | 'fielding'
 
 export interface GameState {
   team: TeamType
-  opponent: string
   theme: Theme
   /** School color, used for selected tabs and main buttons */
   accent: string
   half: Half
-  inning: number
+  /** 9 batters, or 10 with a DH / extra hitter */
+  lineupSize: Record<TeamType, LineupSize>
   /** Index into each team's batting order */
   batterIndex: Record<TeamType, number>
-  /** Pitcher Entrance assignment id of the pitcher on the mound, per team */
-  pitcherId: Partial<Record<TeamType, string>>
+  /** This game's lineup after substitutions (player ids). Not set = the saved lineup. */
+  subs: Partial<Record<TeamType, string[]>>
+  /** Local date (YYYY-MM-DD) of the current game; a new day starts a new game */
+  gameDay: string
 }
 
 export const SCHOOL_COLORS = ['#2F6FD6', '#B3261E', '#1F7A3A', '#6B3FA0', '#C2410C', '#0F766E']
 
 const KEY = 'stadium-sounds-game'
 
+function today(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 const DEFAULTS: GameState = {
   team: 'Varsity',
-  opponent: '',
   theme: 'night',
   accent: SCHOOL_COLORS[0],
   half: 'batting',
-  inning: 1,
+  lineupSize: { Varsity: 9, 'JV Blue': 9, 'JV Gold': 9 },
   batterIndex: { Varsity: 0, 'JV Blue': 0, 'JV Gold': 0 },
-  pitcherId: {}
+  subs: {},
+  gameDay: today()
+}
+
+/** What a new game resets: substitutions, leadoff batter, batting first. Settings stay. */
+const NEW_GAME: Pick<GameState, 'subs' | 'batterIndex' | 'half'> = {
+  subs: {},
+  batterIndex: { Varsity: 0, 'JV Blue': 0, 'JV Gold': 0 },
+  half: 'batting'
 }
 
 function load(): GameState {
   try {
     const raw = localStorage.getItem(KEY)
     if (!raw) return DEFAULTS
-    const parsed = JSON.parse(raw) as Partial<GameState>
-    return {
+    const parsed = JSON.parse(raw) as Partial<GameState> & Record<string, unknown>
+    // Settings from earlier versions that no longer exist
+    delete parsed.opponent
+    delete parsed.inning
+    delete parsed.pitcherId
+    const loaded: GameState = {
       ...DEFAULTS,
       ...parsed,
+      lineupSize: { ...DEFAULTS.lineupSize, ...(parsed.lineupSize ?? {}) },
       batterIndex: { ...DEFAULTS.batterIndex, ...(parsed.batterIndex ?? {}) },
-      pitcherId: { ...(parsed.pitcherId ?? {}) }
+      subs: { ...(parsed.subs ?? {}) }
     }
+    // First time the app opens on a new day = a new game: substitutions reset
+    if (loaded.gameDay !== today()) return { ...loaded, ...NEW_GAME, gameDay: today() }
+    return loaded
   } catch {
     return DEFAULTS
   }
@@ -70,6 +93,11 @@ function subscribe(l: () => void) {
   return () => {
     listeners.delete(l)
   }
+}
+
+/** Start a new game: undo substitutions, back to the leadoff batter. */
+export function startNewGame() {
+  updateGame({ ...NEW_GAME, gameDay: today() })
 }
 
 export function useGame(): GameState {
