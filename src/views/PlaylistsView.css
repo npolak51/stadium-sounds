@@ -11,6 +11,8 @@
 
 .section-header {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 1.5rem;
@@ -41,10 +43,6 @@
   color: var(--text-muted);
 }
 
-.btn-small {
-  padding: 0.4rem 0.8rem;
-  font-size: 0.9rem;
-}
 
 .playlist-form {
   background: var(--bg-elevated);
@@ -76,17 +74,7 @@
   font-size: 0.9rem;
 }
 
-.btn-link {
-  background: none;
-  border: none;
-  color: var(--primary-light);
-  cursor: pointer;
-  font-size: 0.9rem;
-}
 
-.btn-link:hover {
-  text-decoration: underline;
-}
 
 .file-checkbox-list {
   max-height: 200px;
@@ -209,15 +197,6 @@
   color: var(--text-muted);
 }
 
-.input-small {
-  width: 4rem;
-  padding: 0.35rem 0.5rem;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  color: var(--text);
-  font-size: 0.85rem;
-}
 
 .add-songs-picker {
   padding: 0.75rem;
@@ -239,32 +218,13 @@
   margin-bottom: 1.5rem;
 }
 
-.input {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  background: var(--bg-dark);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text);
-  font-size: 1rem;
-  margin-bottom: 0.75rem;
-}
 
-.input:focus {
-  outline: none;
-  border-color: var(--primary);
-}
 
 .form-actions {
   display: flex;
   gap: 0.5rem;
 }
 
-.hint {
-  margin-top: 0.5rem;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
 
 .playlist-cards {
   display: flex;
@@ -274,6 +234,8 @@
 
 .playlist-card {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   justify-content: space-between;
   align-items: center;
   padding: 1rem 1.25rem;
@@ -297,18 +259,7 @@
   gap: 0.5rem;
 }
 
-.btn-danger-outline {
-  padding: 0.5rem 1rem;
-  background: transparent;
-  border: 1px solid var(--danger);
-  border-radius: var(--radius-sm);
-  color: var(--danger);
-}
 
-.btn-danger-outline:hover {
-  background: var(--danger);
-  color: white;
-}
 
 .empty-state {
   color: var(--text-muted);

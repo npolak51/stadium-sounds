@@ -1,0 +1,106 @@
+// Simple outline icons, drawn in the current text color so they match the theme
+// on every device (emoji render differently on iOS, Android and desktop).
+import type { SVGProps } from 'react'
+
+type IconProps = SVGProps<SVGSVGElement> & { size?: number }
+
+function Icon({ size = 20, children, ...rest }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      {...rest}
+    >
+      {children}
+    </svg>
+  )
+}
+
+export const PlayIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></Icon>
+)
+export const PauseIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none" />
+    <rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none" />
+  </Icon>
+)
+export const StopIcon = (p: IconProps) => (
+  <Icon {...p}><rect x="5.5" y="5.5" width="13" height="13" rx="2" fill="currentColor" stroke="none" /></Icon>
+)
+export const PrevIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M18 5v14L8 12z" fill="currentColor" /><path d="M6 5v14" /></Icon>
+)
+export const NextIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M6 5v14l10-7z" fill="currentColor" /><path d="M18 5v14" /></Icon>
+)
+export const ShuffleIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M16 3h5v5" /><path d="M4 20 21 3" />
+    <path d="M21 16v5h-5" /><path d="m15 15 6 6" /><path d="M4 4l5 5" />
+  </Icon>
+)
+export const RepeatIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m17 2 4 4-4 4" /><path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+    <path d="m7 22-4-4 4-4" /><path d="M21 13v1a4 4 0 0 1-4 4H3" />
+  </Icon>
+)
+export const ListIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9 6h11" /><path d="M9 12h11" /><path d="M9 18h11" />
+    <circle cx="4.5" cy="6" r="1" fill="currentColor" /><circle cx="4.5" cy="12" r="1" fill="currentColor" />
+    <circle cx="4.5" cy="18" r="1" fill="currentColor" />
+  </Icon>
+)
+export const GearIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+  </Icon>
+)
+export const TrashIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 6h18" /><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+    <path d="M10 11v6" /><path d="M14 11v6" />
+  </Icon>
+)
+export const MusicIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
+  </Icon>
+)
+export const PlusIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M12 5v14" /><path d="M5 12h14" /></Icon>
+)
+export const GripIcon = (p: IconProps) => (
+  <Icon {...p}>
+    {[6, 12, 18].map(y => (
+      <g key={y}>
+        <circle cx="9" cy={y} r="1.3" fill="currentColor" stroke="none" />
+        <circle cx="15" cy={y} r="1.3" fill="currentColor" stroke="none" />
+      </g>
+    ))}
+  </Icon>
+)
+export const ReorderIcon = (p: IconProps) => (
+  <Icon {...p}><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></Icon>
+)
+
+/** Animated equalizer bars shown on whatever is currently playing. */
+export function EqualizerIcon({ size = 18 }: { size?: number }) {
+  return (
+    <span className="eq" style={{ width: size, height: size }} aria-hidden="true">
+      <span /><span /><span />
+    </span>
+  )
+}

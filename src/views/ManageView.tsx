@@ -15,6 +15,7 @@ import ChooseAudioModal from '../components/ChooseAudioModal'
 import EditAssignmentModal from '../components/EditAssignmentModal'
 import PreviewTimeBar from '../components/PreviewTimeBar'
 import type { Player, AudioAssignment, SoundEffectCategory, PurposeType, TeamType } from '../types'
+import { MusicIcon, PlusIcon, TrashIcon } from '../components/Icons'
 import './ManageView.css'
 
 type ManageTab = 'players' | 'audio'
@@ -211,7 +212,7 @@ function PlayersTab({
               <th>Team</th>
               <th>Walkup Music</th>
               <th>Pitcher Entrance</th>
-              <th></th>
+              <th className="col-actions"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
@@ -255,31 +256,30 @@ function PlayersTab({
                     </select>
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className={walkupAssignment ? 'btn-primary btn-small' : 'btn-secondary btn-small'}
+                    <AudioCellButton
+                      assignment={walkupAssignment}
+                      label="walk-up music"
+                      playerName={p.name}
                       onClick={() => onChooseWalkupMusic(p.id)}
-                    >
-                      {walkupAssignment ? 'Edit' : 'Choose'}
-                    </button>
+                    />
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className={pitcherAssignment ? 'btn-primary btn-small' : 'btn-secondary btn-small'}
+                    <AudioCellButton
+                      assignment={pitcherAssignment}
+                      label="pitcher entrance"
+                      playerName={p.name}
                       onClick={() => onChoosePitcherEntrance(p.id)}
-                    >
-                      {pitcherAssignment ? 'Edit' : 'Choose'}
-                    </button>
+                    />
                   </td>
-                  <td>
+                  <td className="col-actions">
                     <button
                       type="button"
-                      className="btn-small danger"
+                      className="btn-icon-danger"
                       onClick={() => removePlayer(p)}
-                      aria-label="Delete"
+                      aria-label={`Delete ${p.name || 'player'}`}
+                      title="Delete player"
                     >
-                      Delete
+                      <TrashIcon size={18} />
                     </button>
                   </td>
                 </tr>
@@ -293,6 +293,7 @@ function PlayersTab({
         className="btn-primary"
         onClick={() => addPlayer('', '', 'Varsity')}
       >
+        <PlusIcon size={18} />
         Add Player
       </button>
     </section>
@@ -646,7 +647,7 @@ function AudioTab({
           .filter(a => a.purpose !== 'Player Music' && a.purpose !== 'Pitcher Entrance')
           .map(a => (
             <div key={a.id} className="assignment-row">
-              <span>
+              <span className="assignment-name">
                 {a.purpose === 'Sound Effect' && a.soundEffectName
                   ? a.soundEffectName
                   : a.fileName.replace(/\.[^/.]+$/, '')}
@@ -659,7 +660,15 @@ function AudioTab({
               >
                 Edit
               </button>
-              <button className="btn-small danger" onClick={() => removeAssignment(a)}>Remove</button>
+              <button
+                type="button"
+                className="btn-icon-danger"
+                onClick={() => removeAssignment(a)}
+                aria-label="Remove assignment"
+                title="Remove assignment"
+              >
+                <TrashIcon size={18} />
+              </button>
             </div>
           ))}
         {assignments.filter(a => a.purpose !== 'Player Music' && a.purpose !== 'Pitcher Entrance').length === 0 && (
@@ -701,5 +710,46 @@ function AudioTab({
         <p className="hint">Export saves players, assignments, and playlists. Import restores them (audio files stay in storage).</p>
       </div>
     </section>
+  )
+}
+
+/** Shows the assigned song name (tap to edit), or an add button when nothing is assigned. */
+function AudioCellButton({
+  assignment,
+  label,
+  playerName,
+  onClick
+}: {
+  assignment: AudioAssignment | undefined
+  label: string
+  playerName: string
+  onClick: () => void
+}) {
+  const who = playerName || 'this player'
+  if (assignment) {
+    const name = assignment.fileName.replace(/\.[^/.]+$/, '')
+    return (
+      <button
+        type="button"
+        className="audio-cell-btn assigned"
+        onClick={onClick}
+        title={`Edit ${label}: ${name}`}
+        aria-label={`Edit ${label} for ${who}: ${name}`}
+      >
+        <MusicIcon size={16} />
+        <span className="audio-cell-name">{name}</span>
+      </button>
+    )
+  }
+  return (
+    <button
+      type="button"
+      className="audio-cell-btn empty"
+      onClick={onClick}
+      aria-label={`Choose ${label} for ${who}`}
+    >
+      <PlusIcon size={16} />
+      Add
+    </button>
   )
 }

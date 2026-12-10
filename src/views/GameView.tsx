@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, type CSSProperties } from 'react'
 import {
   DndContext,
   closestCenter,
@@ -32,26 +32,45 @@ import {
   type PlaybackState
 } from '../lib/audioService'
 import type { Player, AudioAssignment, SavedPlaylist } from '../types'
+import {
+  PlayIcon,
+  PauseIcon,
+  StopIcon,
+  PrevIcon,
+  NextIcon,
+  ShuffleIcon,
+  RepeatIcon,
+  ListIcon,
+  GripIcon,
+  ReorderIcon,
+  EqualizerIcon
+} from '../components/Icons'
 import './GameView.css'
 import type { SoundEffectCategory, TeamType } from '../types'
 
 const TEAMS: TeamType[] = ['Varsity', 'JV Blue', 'JV Gold']
+const SOUND_CATEGORIES: SoundEffectCategory[] = ['Pre/Postgame', 'Offense', 'Defense']
+
+const stripExt = (name: string) => name.replace(/\.[^/.]+$/, '')
 
 function SortablePlayerRow({
   assignmentId,
   player,
   isActive,
   preloadReady,
+  reorderMode,
   onPlay
 }: {
   assignmentId: string
   player: Player
   isActive: boolean
   preloadReady: boolean
+  reorderMode: boolean
   onPlay: () => void
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: assignmentId
+    id: assignmentId,
+    disabled: !reorderMode
   })
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -60,24 +79,37 @@ function SortablePlayerRow({
   }
   return (
     <div ref={setNodeRef} style={style} className="player-row">
-      <div
-        className="player-drag-handle"
-        {...attributes}
-        {...listeners}
-        aria-label="Drag to reorder"
-      >
-        ⋮⋮
-      </div>
+      {reorderMode && (
+        <div
+          className="player-drag-handle"
+          {...attributes}
+          {...listeners}
+          aria-label={`Drag to reorder ${player.name}`}
+        >
+          <GripIcon />
+        </div>
+      )}
       <button
         className={`player-btn ${isActive ? 'active' : ''}`}
         onClick={onPlay}
         disabled={!preloadReady}
+        aria-pressed={isActive}
       >
-        <span className="player-number">#{player.number}</span>
-        <span className="player-name">{player.name}</span>
-        {isActive && <span className="playing-indicator">♪</span>}
+        <PlayerLabel player={player} />
+        {isActive && <EqualizerIcon />}
       </button>
     </div>
+  )
+}
+
+function PlayerLabel({ player }: { player: Player }) {
+  return (
+    <>
+      <span className="player-number" aria-label={`Number ${player.number}`}>
+        {player.number || '–'}
+      </span>
+      <span className="player-name">{player.name || 'Unnamed player'}</span>
+    </>
   )
 }
 
@@ -111,7 +143,10 @@ export default function GameView() {
   const [currentPlayingPitcherEntranceId, setCurrentPlayingPitcherEntranceId] = useState<string | null>(null)
   const [currentPlayingSoundEffectId, setCurrentPlayingSoundEffectId] = useState<string | null>(null)
   const [currentPlayingPlaylistId, setCurrentPlayingPlaylistId] = useState<string | null>(null)
-  const [selectedSoundCategory, setSelectedSoundCategory] = useState<SoundEffectCategory>('Pre/Postgame')
+  // null until the user picks a tab; until then show the first category that has sounds
+  const [pickedSoundCategory, setPickedSoundCategory] = useState<SoundEffectCategory | null>(null)
+  const [reorderWalkups, setReorderWalkups] = useState(false)
+  const [reorderPitchers, setReorderPitchers] = useState(false)
   const [selectedTeam, setSelectedTeam] = useState<TeamType>('Varsity')
   const [selectedPitcherTeam, setSelectedPitcherTeam] = useState<TeamType>('Varsity')
   const [shuffleEnabled, setShuffleEnabled] = useState(false)
@@ -132,6 +167,13 @@ export default function GameView() {
   const playlistItems = [...assignments]
     .filter(a => a.purpose === 'In-Game Playlist')
     .sort((a, b) => (a.playlistOrder ?? 0) - (b.playlistOrder ?? 0))
+
+  const soundCountByCategory = (cat: SoundEffectCategory) =>
+    soundEffects.filter(a => a.soundEffectCategory === cat).length
+  const selectedSoundCategory: SoundEffectCategory =
+    pickedSoundCategory ??
+    SOUND_CATEGORIES.find(cat => soundCountByCategory(cat) > 0) ??
+    'Pre/Postgame'
 
   const soundEffectsByCategory = soundEffects.filter(
     a => a.soundEffectCategory === selectedSoundCategory
@@ -361,6 +403,28 @@ export default function GameView() {
 
   const isPlaylistMode = playbackState?.currentAssignment?.purpose === 'In-Game Playlist'
 
+  // What the playback bar shows
+  const current = playbackState?.currentAssignment ?? null
+  const isPlaying = !!playbackState?.isPlaying
+  let nowPlayingKind = 'Ready'
+  let nowPlayingTitle = 'Nothing playing'
+  let nowPlayingSong = '' // file name, shown when the title is a player
+  if (current) {
+    const p = current.player ? players.find(pl => pl.id === current.player) : undefined
+    if (current.purpose === 'Player Music' || current.purpose === 'Pitcher Entrance') {
+      nowPlayingKind = current.purpose === 'Player Music' ? 'Walk-up' : 'Pitcher entrance'
+      nowPlayingTitle = p ? `#${p.number} ${p.name}` : stripExt(playbackTrackLabel(current))
+      if (p) nowPlayingSong = stripExt(playbackTrackLabel(current))
+    } else if (current.purpose === 'Sound Effect') {
+      nowPlayingKind = 'Sound effect'
+      nowPlayingTitle = current.soundEffectName || stripExt(playbackTrackLabel(current))
+    } else {
+      nowPlayingKind = 'Playlist'
+      nowPlayingTitle = stripExt(playbackTrackLabel(current))
+    }
+  }
+  const progressPct = `${Math.round((playbackState?.progress ?? 0) * 1000) / 10}%`
+
   return (
     <div className="game-view">
       {playError && (
@@ -371,82 +435,6 @@ export default function GameView() {
           </button>
         </div>
       )}
-      {/* Playback controls - show when something is playing */}
-      {(playbackState?.currentAssignment || playbackState?.isPlaying) && (
-        <div className="playback-bar">
-          <div className="playback-track-name" title={playbackTrackLabel(playbackState?.currentAssignment ?? undefined)}>
-            {playbackTrackLabel(playbackState?.currentAssignment ?? undefined)}
-          </div>
-          <div className="playback-progress-wrap">
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={playbackState?.progress ?? 0}
-              onChange={e => seekTo(parseFloat(e.target.value))}
-              className="playback-slider"
-              aria-label="Playback position"
-            />
-          </div>
-          <div className="playback-info">
-            <span className="playback-time">
-              {formatTime(playbackState?.currentTime ?? 0)}
-            </span>
-            <span className="playback-remaining">
-              -{formatTime(playbackState?.remainingTime ?? 0)}
-            </span>
-          </div>
-          <div className="playback-bottom-row">
-            <label className="playback-volume">
-              <span className="playback-volume-label">Vol</span>
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.01}
-                value={playbackState?.volume ?? 1}
-                onChange={e => setVolume(parseFloat(e.target.value))}
-                className="playback-volume-slider"
-                aria-label="Volume"
-              />
-            </label>
-            <div className="playback-controls">
-              {isPlaylistMode && (
-                <>
-                  <button
-                    className="playback-btn"
-                    onClick={() => handlePlayPlaylistSong(Math.max(0, currentPlaylistIndex - 1))}
-                    disabled={playlistItems.length <= 1}
-                  >
-                    ⏮
-                  </button>
-                </>
-              )}
-              <button className="playback-btn play-pause" onClick={togglePlayPause}>
-                {playbackState?.isPlaying ? '⏸' : '▶'}
-              </button>
-              {isPlaylistMode && (
-                <button
-                  className="playback-btn"
-                  onClick={() =>
-                    handlePlayPlaylistSong(
-                      Math.min(playlistItems.length - 1, currentPlaylistIndex + 1)
-                    )
-                  }
-                  disabled={playlistItems.length <= 1}
-                >
-                  ⏭
-                </button>
-              )}
-              <button type="button" className="playback-btn stop-btn" onClick={handleStop}>
-                STOP
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {playablePaths.length > 0 && !preloadReady && (
         <div className="preload-overlay" role="status" aria-live="polite">
           Preparing audio…
@@ -455,7 +443,20 @@ export default function GameView() {
       <div className={`game-grid ${!preloadReady ? 'preload-pending' : ''}`}>
         {/* Player lineup */}
         <section className="game-section">
-          <h2 className="section-title">Walkup Songs</h2>
+          <div className="section-header-row">
+            <h2 className="section-title">Walkup Songs</h2>
+            {teamAssignmentIds.length > 1 && (
+              <button
+                type="button"
+                className={`reorder-toggle ${reorderWalkups ? 'active' : ''}`}
+                onClick={() => setReorderWalkups(r => !r)}
+                aria-pressed={reorderWalkups}
+              >
+                <ReorderIcon size={16} />
+                {reorderWalkups ? 'Done' : 'Reorder'}
+              </button>
+            )}
+          </div>
           <div className="sound-category-tabs">
             {TEAMS.map(team => (
               <button
@@ -490,6 +491,7 @@ export default function GameView() {
                         player={player}
                         isActive={isActive}
                         preloadReady={preloadReady}
+                        reorderMode={reorderWalkups}
                         onPlay={() => handlePlayPlayer(player)}
                       />
                     )
@@ -503,10 +505,9 @@ export default function GameView() {
                       if (!player) return null
                       return (
                         <div className="player-row player-row-dragging">
-                          <div className="player-drag-handle">⋮⋮</div>
+                          <div className="player-drag-handle"><GripIcon /></div>
                           <div className="player-btn">
-                            <span className="player-number">#{player.number}</span>
-                            <span className="player-name">{player.name}</span>
+                            <PlayerLabel player={player} />
                           </div>
                         </div>
                       )
@@ -523,15 +524,19 @@ export default function GameView() {
         {/* Sound Effects + Pitcher Entrance */}
         <div className="game-section-stack">
           <section className="game-section game-section-half">
-            <h2 className="section-title">Sound Effects</h2>
+            <div className="section-header-row">
+              <h2 className="section-title">Sound Effects</h2>
+            </div>
             <div className="sound-category-tabs">
-              {(['Pre/Postgame', 'Offense', 'Defense'] as const).map(cat => (
+              {SOUND_CATEGORIES.map(cat => (
                 <button
                   key={cat}
                   className={`cat-tab ${selectedSoundCategory === cat ? 'active' : ''}`}
-                  onClick={() => setSelectedSoundCategory(cat)}
+                  onClick={() => setPickedSoundCategory(cat)}
+                  aria-pressed={selectedSoundCategory === cat}
                 >
                   {cat}
+                  <span className="cat-count">{soundCountByCategory(cat)}</span>
                 </button>
               ))}
             </div>
@@ -555,22 +560,40 @@ export default function GameView() {
                     className={`sound-btn ${isActive ? 'active' : ''}`}
                     onClick={() => handlePlaySoundEffect(a)}
                     disabled={!preloadReady}
+                    aria-pressed={isActive}
                   >
                     <span className="sound-btn-label">
-                      {a.soundEffectName || a.fileName.replace(/\.[^/.]+$/, '')}
+                      {a.soundEffectName || stripExt(a.fileName)}
                     </span>
-                    {isActive && <span className="playing-indicator">♪</span>}
+                    {isActive && <EqualizerIcon size={16} />}
                   </button>
                 )
               })}
               {soundEffectsByCategory.length === 0 && (
-                <p className="empty-hint">Add sound effects in Manage → Audio</p>
+                <p className="empty-hint">
+                  {soundEffects.length === 0
+                    ? 'Add sound effects in Manage → Audio'
+                    : `No ${selectedSoundCategory} sounds yet. Add them in Manage → Audio`}
+                </p>
               )}
             </div>
           </section>
 
           <section className="game-section game-section-half">
-            <h2 className="section-title">Pitcher Entrance</h2>
+            <div className="section-header-row">
+              <h2 className="section-title">Pitcher Entrance</h2>
+              {pitcherAssignmentIds.length > 1 && (
+                <button
+                  type="button"
+                  className={`reorder-toggle ${reorderPitchers ? 'active' : ''}`}
+                  onClick={() => setReorderPitchers(r => !r)}
+                  aria-pressed={reorderPitchers}
+                >
+                  <ReorderIcon size={16} />
+                  {reorderPitchers ? 'Done' : 'Reorder'}
+                </button>
+              )}
+            </div>
             <div className="sound-category-tabs">
               {TEAMS.map(team => (
                 <button
@@ -605,6 +628,7 @@ export default function GameView() {
                           player={player}
                           isActive={isActive}
                           preloadReady={preloadReady}
+                          reorderMode={reorderPitchers}
                           onPlay={() => handlePlayPitcherEntrance(player)}
                         />
                       )
@@ -618,10 +642,9 @@ export default function GameView() {
                         if (!player) return null
                         return (
                           <div className="player-row player-row-dragging">
-                            <div className="player-drag-handle">⋮⋮</div>
+                            <div className="player-drag-handle"><GripIcon /></div>
                             <div className="player-btn">
-                              <span className="player-number">#{player.number}</span>
-                              <span className="player-name">{player.name}</span>
+                              <PlayerLabel player={player} />
                             </div>
                           </div>
                         )
@@ -645,9 +668,11 @@ export default function GameView() {
             <button
               className={`icon-btn ${shuffleEnabled ? 'active' : ''}`}
               onClick={() => setShuffleEnabled(!shuffleEnabled)}
-              title="Shuffle"
+              title={shuffleEnabled ? 'Shuffle on' : 'Shuffle off'}
+              aria-label="Shuffle"
+              aria-pressed={shuffleEnabled}
             >
-              🔀
+              <ShuffleIcon />
             </button>
             <button
               className={`icon-btn ${repeatMode !== 'None' ? 'active' : ''}`}
@@ -656,11 +681,14 @@ export default function GameView() {
                   repeatMode === 'None' ? 'All' : repeatMode === 'All' ? 'One' : 'None'
                 )
               }
-              title="Repeat"
+              title={`Repeat: ${repeatMode === 'None' ? 'off' : repeatMode === 'All' ? 'all' : 'one song'}`}
+              aria-label={`Repeat: ${repeatMode === 'None' ? 'off' : repeatMode === 'All' ? 'all' : 'one song'}`}
             >
-              🔁
+              <RepeatIcon />
+              {repeatMode === 'One' && <span className="icon-btn-badge">1</span>}
             </button>
             <button className="load-playlist-btn" onClick={() => setShowLoadPlaylist(true)}>
+              <ListIcon size={18} />
               Load Playlist
             </button>
           </div>
@@ -674,10 +702,11 @@ export default function GameView() {
                 className={`playlist-track ${isActive ? 'active' : ''}`}
                 onClick={() => handlePlayPlaylistSong(i)}
                 disabled={!preloadReady}
+                aria-pressed={isActive}
               >
                 <span className="track-num">{i + 1}</span>
-                <span className="track-name">{item.fileName.replace(/\.[^/.]+$/, '')}</span>
-                {isActive && <span className="playing-indicator">♪</span>}
+                <span className="track-name">{stripExt(item.fileName)}</span>
+                {isActive && <EqualizerIcon />}
               </button>
             )
           })}
@@ -722,6 +751,92 @@ export default function GameView() {
           </div>
         </div>
       )}
+
+      {/* Playback bar - always visible so STOP never moves */}
+      <div
+        className={`playback-bar ${current ? 'has-track' : ''} ${isPlaying ? 'is-playing' : ''} ${isPlaylistMode ? 'playlist-mode' : ''}`}
+        role="region"
+        aria-label="Playback controls"
+      >
+        <div className="now-playing">
+          <div className="now-playing-text">
+            <span className="now-playing-label">
+              {nowPlayingKind}
+              {nowPlayingSong && <span className="now-playing-song"> · {nowPlayingSong}</span>}
+            </span>
+            <span
+              className="now-playing-title"
+              aria-live="polite"
+              title={playbackTrackLabel(current) || undefined}
+            >
+              {nowPlayingTitle}
+            </span>
+          </div>
+          {isPlaying && <EqualizerIcon />}
+        </div>
+        <div className="playback-progress">
+          <span>{formatTime(playbackState?.currentTime ?? 0)}</span>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={playbackState?.progress ?? 0}
+            onChange={e => seekTo(parseFloat(e.target.value))}
+            className="playback-slider"
+            style={{ '--progress': progressPct } as CSSProperties}
+            disabled={!current}
+            aria-label="Playback position"
+          />
+          <span>-{formatTime(playbackState?.remainingTime ?? 0)}</span>
+        </div>
+        <label className="playback-volume">
+          <span className="playback-volume-label">Vol</span>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={playbackState?.volume ?? 1}
+            onChange={e => setVolume(parseFloat(e.target.value))}
+            className="playback-volume-slider"
+            style={{ '--progress': `${Math.round((playbackState?.volume ?? 1) * 100)}%` } as CSSProperties}
+            aria-label="Volume"
+          />
+        </label>
+        <div className="playback-controls">
+          <button
+            className="playback-btn prev-next"
+            onClick={() => handlePlayPlaylistSong(Math.max(0, currentPlaylistIndex - 1))}
+            disabled={!isPlaylistMode || playlistItems.length <= 1}
+            aria-label="Previous song"
+          >
+            <PrevIcon />
+          </button>
+          <button
+            className="playback-btn play-pause"
+            onClick={togglePlayPause}
+            disabled={!current}
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+          >
+            {isPlaying ? <PauseIcon size={24} /> : <PlayIcon size={24} />}
+          </button>
+          <button
+            className="playback-btn prev-next"
+            onClick={() =>
+              handlePlayPlaylistSong(Math.min(playlistItems.length - 1, currentPlaylistIndex + 1))
+            }
+            disabled={!isPlaylistMode || playlistItems.length <= 1}
+            aria-label="Next song"
+          >
+            <NextIcon />
+          </button>
+          <button className="playback-btn stop-btn" onClick={handleStop} aria-label="Stop all audio">
+            <StopIcon size={18} />
+            <span className="stop-label">STOP</span>
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

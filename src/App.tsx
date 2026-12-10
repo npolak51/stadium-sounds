@@ -1,4 +1,7 @@
-import { useState, useEffect } from 'react'
+// App.css holds the theme and shared controls, so it is imported first:
+// each view's own stylesheet loads after it and can refine it.
+import './App.css'
+import { useState, useEffect, type ReactNode } from 'react'
 import { AppDataProvider, useAppData } from './context/AppDataContext'
 import { PwaUpdateProvider } from './contexts/PwaUpdateContext'
 import { UpdateBanner } from './components/UpdateBanner'
@@ -6,9 +9,15 @@ import GameView from './views/GameView'
 import PlaylistsView from './views/PlaylistsView'
 import ManageView from './views/ManageView'
 import { preloadBlobs } from './lib/audioService'
-import './App.css'
+import { PlayIcon, ListIcon, GearIcon } from './components/Icons'
 
 type Tab = 'game' | 'playlists' | 'manage'
+
+const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
+  { id: 'game', label: 'Game', icon: <PlayIcon size={18} /> },
+  { id: 'playlists', label: 'Playlists', icon: <ListIcon size={18} /> },
+  { id: 'manage', label: 'Manage', icon: <GearIcon size={18} /> }
+]
 
 function PreloadAudio() {
   const { assignments } = useAppData()
@@ -29,38 +38,28 @@ function App() {
         <div className="app">
           <UpdateBanner />
           <header className="app-header">
-          <h1 className="app-title">Stadium Sounds</h1>
-          <nav className="app-nav">
-            <button
-              className={`nav-btn ${tab === 'game' ? 'active' : ''}`}
-              onClick={() => setTab('game')}
-            >
-              <span className="nav-icon">▶</span>
-              Game
-            </button>
-            <button
-              className={`nav-btn ${tab === 'playlists' ? 'active' : ''}`}
-              onClick={() => setTab('playlists')}
-            >
-              <span className="nav-icon">📋</span>
-              Playlists
-            </button>
-            <button
-              className={`nav-btn ${tab === 'manage' ? 'active' : ''}`}
-              onClick={() => setTab('manage')}
-            >
-              <span className="nav-icon">⚙</span>
-              Manage
-            </button>
-          </nav>
-        </header>
-        <main className="app-main">
-          {tab === 'game' && <GameView />}
-          {tab === 'playlists' && <PlaylistsView />}
-          {tab === 'manage' && <ManageView />}
-        </main>
-      </div>
-    </AppDataProvider>
+            <h1 className="app-title">Stadium Sounds</h1>
+            <nav className="app-nav" aria-label="Main">
+              {TABS.map(t => (
+                <button
+                  key={t.id}
+                  className={`nav-btn ${tab === t.id ? 'active' : ''}`}
+                  onClick={() => setTab(t.id)}
+                  aria-current={tab === t.id ? 'page' : undefined}
+                >
+                  <span className="nav-icon">{t.icon}</span>
+                  {t.label}
+                </button>
+              ))}
+            </nav>
+          </header>
+          <main className="app-main">
+            {tab === 'game' && <GameView />}
+            {tab === 'playlists' && <PlaylistsView />}
+            {tab === 'manage' && <ManageView />}
+          </main>
+        </div>
+      </AppDataProvider>
     </PwaUpdateProvider>
   )
 }
