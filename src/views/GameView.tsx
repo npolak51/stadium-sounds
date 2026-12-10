@@ -261,6 +261,40 @@ function OrderDot({
   )
 }
 
+/** On deck / In the hole card: tap makes this player the batter, hold opens the sub sheet. */
+function DeckCard({
+  label,
+  player,
+  onTap,
+  onHold
+}: {
+  label: string
+  player: Player | undefined
+  onTap: () => void
+  onHold: () => void
+}) {
+  const handlers = useTapOrHold(onTap, onHold)
+  if (!player) {
+    return (
+      <div className="deck-card">
+        <span className="label-caps">{label}</span>
+        <PlayerName player={undefined} />
+      </div>
+    )
+  }
+  return (
+    <button
+      type="button"
+      className="deck-card as-button"
+      aria-label={`${label}: #${player.number} ${player.name}. Tap to bring up to bat, press and hold to substitute`}
+      {...handlers}
+    >
+      <span className="label-caps">{label}</span>
+      <PlayerName player={player} />
+    </button>
+  )
+}
+
 function HeroNumber({ number, onHold }: { number: string; onHold: () => void }) {
   const handlers = useTapOrHold(() => {}, onHold)
   return (
@@ -674,14 +708,18 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
                 onPlay={() => atBat && void playAssignment(atBat)}
               />
               <div className="on-deck-row">
-                <div className="deck-card">
-                  <span className="label-caps">On deck</span>
-                  <PlayerName player={playerById(onDeckId)} />
-                </div>
-                <div className="deck-card">
-                  <span className="label-caps">In the hole</span>
-                  <PlayerName player={playerById(inHoleId)} />
-                </div>
+                <DeckCard
+                  label="On deck"
+                  player={playerById(onDeckId)}
+                  onTap={() => setBatter(batterIdx + 1)}
+                  onHold={() => setSubSpot((batterIdx + 1) % n)}
+                />
+                <DeckCard
+                  label="In the hole"
+                  player={playerById(inHoleId)}
+                  onTap={() => setBatter(batterIdx + 2)}
+                  onHold={() => setSubSpot((batterIdx + 2) % n)}
+                />
                 <button
                   type="button"
                   className="next-batter"
