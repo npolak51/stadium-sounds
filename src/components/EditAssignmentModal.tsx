@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
-import { previewPlay, getAudioDuration, subscribe, seekToFullPosition, preloadBlobs } from '../lib/audioService'
+import { previewPlay, getAudioDuration, subscribe, preloadBlobs } from '../lib/audioService'
 import TimeInput from './TimeInput'
-import PreviewTimeBar from './PreviewTimeBar'
+import WaveformTrimmer from './WaveformTrimmer'
 import type { AudioAssignment, SoundEffectCategory } from '../types'
 import './EditAssignmentModal.css'
 
@@ -118,15 +118,16 @@ export default function EditAssignmentModal({ assignment, onSave, onClose }: Edi
           </>
         )}
         {fileDuration != null && fileDuration > 0 && (
-          <PreviewTimeBar
+          <WaveformTrimmer
+            filePath={assignment.filePath}
             fileDuration={fileDuration}
             startTime={startTime}
             endTime={endTime}
-            currentPosition={playbackPosition}
-            onSeek={seconds => {
-              seekToFullPosition(seconds)
-              setStartTime(seconds)
-              setEndTime(seconds + duration)
+            playhead={playbackPosition}
+            onChange={(s, e) => {
+              setStartTime(s)
+              setEndTime(e)
+              setDuration(e - s)
             }}
           />
         )}

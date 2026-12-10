@@ -1,23 +1,16 @@
 // App.css holds the theme and shared controls, so it is imported first:
 // each view's own stylesheet loads after it and can refine it.
 import './App.css'
-import { useState, useEffect, type ReactNode } from 'react'
+import { useState, useEffect } from 'react'
 import { AppDataProvider, useAppData } from './context/AppDataContext'
 import { PwaUpdateProvider } from './contexts/PwaUpdateContext'
 import { UpdateBanner } from './components/UpdateBanner'
 import GameView from './views/GameView'
-import PlaylistsView from './views/PlaylistsView'
-import ManageView from './views/ManageView'
+import SetupView from './views/SetupView'
 import { preloadBlobs } from './lib/audioService'
-import { PlayIcon, ListIcon, GearIcon } from './components/Icons'
+import { useGame } from './lib/gameSettings'
 
-type Tab = 'game' | 'playlists' | 'manage'
-
-const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
-  { id: 'game', label: 'Game', icon: <PlayIcon size={18} /> },
-  { id: 'playlists', label: 'Playlists', icon: <ListIcon size={18} /> },
-  { id: 'manage', label: 'Manage', icon: <GearIcon size={18} /> }
-]
+type Mode = 'game' | 'setup'
 
 function PreloadAudio() {
   const { assignments } = useAppData()
@@ -28,8 +21,27 @@ function PreloadAudio() {
   return null
 }
 
+/** Applies the day/night theme and school color to the whole page. */
+function useTheme() {
+  const { theme, accent } = useGame()
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.theme = theme
+    root.style.setProperty('--school', accent)
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme === 'day' ? '#F3F1EC' : '#0A0E13')
+  }, [theme, accent])
+}
+
 function App() {
-  const [tab, setTab] = useState<Tab>('game')
+  // Game mode is the default: it's what you want on screen when the app opens at the field
+  const [mode, setMode] = useState<Mode>('game')
+  useTheme()
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [mode])
 
   return (
     <PwaUpdateProvider>
@@ -37,27 +49,11 @@ function App() {
         <PreloadAudio />
         <div className="app">
           <UpdateBanner />
-          <header className="app-header">
-            <h1 className="app-title">Stadium Sounds</h1>
-            <nav className="app-nav" aria-label="Main">
-              {TABS.map(t => (
-                <button
-                  key={t.id}
-                  className={`nav-btn ${tab === t.id ? 'active' : ''}`}
-                  onClick={() => setTab(t.id)}
-                  aria-current={tab === t.id ? 'page' : undefined}
-                >
-                  <span className="nav-icon">{t.icon}</span>
-                  {t.label}
-                </button>
-              ))}
-            </nav>
-          </header>
-          <main className="app-main">
-            {tab === 'game' && <GameView />}
-            {tab === 'playlists' && <PlaylistsView />}
-            {tab === 'manage' && <ManageView />}
-          </main>
+          {mode === 'game' ? (
+            <GameView onUnlock={() => setMode('setup')} />
+          ) : (
+            <SetupView onDone={() => setMode('game')} />
+          )}
         </div>
       </AppDataProvider>
     </PwaUpdateProvider>

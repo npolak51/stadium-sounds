@@ -42,6 +42,28 @@ let fadeInInterval: ReturnType<typeof setInterval> | null = null
 let fadeOutInterval: ReturnType<typeof setInterval> | null = null
 let globalVolume = 1
 
+/** Duck: temporarily lowers whatever is playing (e.g. while the PA announcer talks). */
+const DUCK_LEVEL = 0.2
+let duckFactor = 1
+let duckTarget = 1
+let duckInterval: ReturnType<typeof setInterval> | null = null
+
+/** Bumped on every new play/preview, so event handlers of replaced audio elements do nothing. */
+let playToken = 0
+
+function targetGain(): number {
+  return globalVolume * duckFactor
+}
+
+function resetDuck(): void {
+  if (duckInterval) {
+    clearInterval(duckInterval)
+    duckInterval = null
+  }
+  duckFactor = 1
+  duckTarget = 1
+}
+
 /** Fired once when playback reaches assignment end naturally (ended / segment end); not STOP. */
 let onNaturalPlaybackEnd: ((assignment: AudioAssignment) => void) | null = null
 
@@ -155,6 +177,12 @@ function currentOutputGain(): number {
   return currentGainNode?.gain.value ?? globalVolume
 }
 
+/** Volume as the user set it (ignores duck), so the volume slider doesn't jump when ducking. */
+function reportedVolume(): number {
+  if (!currentGainNode) return globalVolume
+  return duckFactor > 0 ? Math.min(1, currentGainNode.gain.value / duckFactor) : globalVolume
+}
+
 export type PlaybackState = {
   isPlaying: boolean
   currentTime: number
@@ -163,6 +191,8 @@ export type PlaybackState = {
   currentAssignment: AudioAssignment | null
   /** 0–1, Web Audio gain (iOS-safe) */
   volume: number
+  /** True while Duck is on (music lowered to 20%) */
+  ducked: boolean
   /** Full file duration in seconds (for preview scrubber) */
   fullDuration: number
   /** Current position in full file in seconds (for preview scrubber) */
@@ -181,6 +211,7 @@ function getState(): PlaybackState {
       progress: 0,
       currentAssignment: null,
       volume: globalVolume,
+      ducked: duckTarget < 1,
       fullDuration: 0,
       fullPosition: 0
     }
@@ -196,7 +227,8 @@ function getState(): PlaybackState {
     remainingTime: remaining,
     progress: total > 0 ? Math.min(1, elapsed / total) : 0,
     currentAssignment,
-    volume: currentOutputGain(),
+    volume: reportedVolume(),
+    ducked: duckTarget < 1,
     fullDuration: Number.isFinite(dur) ? dur : 0,
     fullPosition: Number.isFinite(pos) ? pos : 0
   }
@@ -239,14 +271,64 @@ function clearPlayback() {
   }
   onNaturalPlaybackEnd = null
   currentAssignment = null
+  resetDuck()
   notify()
+}
+
+/**
+ * Hand the current audio off to a short fade-out of its own, so the next sound can start
+ * right away (used when a walk-up interrupts inning-break music). The released audio no
+ * longer counts as "current": its end/auto-advance handlers are disabled.
+ */
+function releaseCurrentWithFade(fadeMs: number): void {
+  const audio = currentAudio
+  const gain = currentGainNode
+  const source = currentMediaSource
+  if (!audio) return
+  for (const iv of [stopFadeInterval, fadeInInterval, fadeOutInterval, progressInterval]) {
+    if (iv) clearInterval(iv)
+  }
+  stopFadeInterval = fadeInInterval = fadeOutInterval = progressInterval = null
+  snapshotSegmentResumeBeforeClear()
+  onNaturalPlaybackEnd = null
+  currentAudio = null
+  currentGainNode = null
+  currentMediaSource = null
+  currentAssignment = null
+  playToken++
+  const startGain = gain?.gain.value ?? 0
+  const steps = 20
+  let step = 0
+  const iv = setInterval(() => {
+    step++
+    if (gain) gain.gain.value = Math.max(0, startGain * (1 - step / steps))
+    if (step >= steps) {
+      clearInterval(iv)
+      audio.pause()
+      try { source?.disconnect() } catch { /* ignore */ }
+      try { gain?.disconnect() } catch { /* ignore */ }
+      audio.src = ''
+    }
+  }, fadeMs / steps)
 }
 
 export async function play(
   assignment: AudioAssignment,
   options?: { onNaturalEnd?: (assignment: AudioAssignment) => void }
 ): Promise<void> {
-  stop(true)
+  // A walk-up or pitcher entrance fades out inning-break (playlist) music instead of cutting it.
+  const isHandoff =
+    currentAudio != null &&
+    !currentAudio.paused &&
+    currentAssignment?.purpose === 'In-Game Playlist' &&
+    (assignment.purpose === 'Player Music' || assignment.purpose === 'Pitcher Entrance')
+  if (isHandoff) {
+    releaseCurrentWithFade(1000)
+  } else {
+    stop(true)
+  }
+  resetDuck()
+  const token = ++playToken
   onNaturalPlaybackEnd = options?.onNaturalEnd ?? null
   let blob = getBlobForPlay(assignment.filePath)
   if (!blob) {
@@ -264,7 +346,7 @@ export async function play(
   audio.currentTime = isSegmentResumeAssignment(assignment)
     ? resolveSegmentResumeStartTime(assignment)
     : assignment.startTime
-  attachPlaybackGraph(audio, assignment.fadeIn ? 0 : globalVolume)
+  attachPlaybackGraph(audio, assignment.fadeIn ? 0 : targetGain())
 
   if (assignment.fadeIn) {
     const fadeSteps = 25
@@ -274,7 +356,7 @@ export async function play(
     fadeInInterval = setInterval(() => {
       step++
       if (currentGainNode) {
-        currentGainNode.gain.value = Math.min(globalVolume, (step / fadeSteps) * globalVolume)
+        currentGainNode.gain.value = Math.min(targetGain(), (step / fadeSteps) * targetGain())
       }
       if (step >= fadeSteps && fadeInInterval) {
         clearInterval(fadeInInterval)
@@ -285,6 +367,7 @@ export async function play(
 
   let naturalCompletionHandled = false
   const handleEnd = () => {
+    if (token !== playToken) return
     if (naturalCompletionHandled) return
     naturalCompletionHandled = true
     const snapshot = currentAssignment
@@ -322,6 +405,7 @@ export async function play(
   }
 
   audio.addEventListener('timeupdate', () => {
+    if (token !== playToken) return
     const timeUntilEnd = assignment.endTime - audio.currentTime
     if (assignment.fadeOut && timeUntilEnd <= 1.2 && !fadeOutInterval) {
       if (isSegmentResumeAssignment(assignment)) {
@@ -340,8 +424,8 @@ export async function play(
   try {
     await ensureContextRunning()
     await audio.play()
-  } catch (e) {
-    clearPlayback()
+  } catch {
+    if (token === playToken) clearPlayback()
     throw new Error(
       'Playback was blocked. On iPad/iPhone, tap the item again to play, or ensure audio is unlocked.'
     )
@@ -387,9 +471,35 @@ export function togglePlayPause() {
 export function setVolume(level: number) {
   globalVolume = Math.max(0, Math.min(1, level))
   if (currentGainNode) {
-    currentGainNode.gain.value = globalVolume
+    currentGainNode.gain.value = targetGain()
   }
   notify()
+}
+
+/** Duck on/off: ramps whatever is playing down to 20% (or back) over ~0.3 s. */
+export function setDucked(on: boolean) {
+  duckTarget = on ? DUCK_LEVEL : 1
+  if (duckInterval) clearInterval(duckInterval)
+  const from = duckFactor
+  const steps = 10
+  let step = 0
+  duckInterval = setInterval(() => {
+    step++
+    duckFactor = from + (duckTarget - from) * (step / steps)
+    // Don't fight a fade that's already running (STOP, fade-in, end fade-out)
+    if (currentGainNode && !stopFadeInterval && !fadeInInterval && !fadeOutInterval) {
+      currentGainNode.gain.value = targetGain()
+    }
+    if (step >= steps && duckInterval) {
+      clearInterval(duckInterval)
+      duckInterval = null
+    }
+    notify()
+  }, 30)
+}
+
+export function toggleDuck() {
+  setDucked(duckTarget === 1)
 }
 
 export function stop(immediate = false) {
@@ -443,6 +553,7 @@ export async function previewPlay(
   endTime: number
 ): Promise<void> {
   stop(true)
+  playToken++
   let blob = getBlobForPlay(filePath)
   if (!blob) {
     blob = await getAudioBlob(filePath) ?? null
@@ -465,7 +576,7 @@ export async function previewPlay(
   }
 
   audio.currentTime = startTime
-  attachPlaybackGraph(audio, globalVolume)
+  attachPlaybackGraph(audio, targetGain())
 
   const handleEnd = () => {
     URL.revokeObjectURL(url)

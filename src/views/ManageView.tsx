@@ -5,7 +5,6 @@ import {
   previewPlay,
   getAudioDuration,
   subscribe,
-  seekToFullPosition,
   preloadBlobs,
   clearBlobCache,
   resetSoundEffectSegmentResume
@@ -13,7 +12,7 @@ import {
 import TimeInput from '../components/TimeInput'
 import ChooseAudioModal from '../components/ChooseAudioModal'
 import EditAssignmentModal from '../components/EditAssignmentModal'
-import PreviewTimeBar from '../components/PreviewTimeBar'
+import WaveformTrimmer from '../components/WaveformTrimmer'
 import type { Player, AudioAssignment, SoundEffectCategory, PurposeType, TeamType } from '../types'
 import { MusicIcon, PlusIcon, TrashIcon } from '../components/Icons'
 import './ManageView.css'
@@ -33,8 +32,10 @@ function formatBytes(bytes: number): string {
   return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
 }
 
-export default function ManageView() {
-  const [tab, setTab] = useState<ManageTab>('players')
+/** `section` shows just one part (used inside Setup); without it, the old tabbed screen. */
+export default function ManageView({ section }: { section?: ManageTab } = {}) {
+  const [pickedTab, setTab] = useState<ManageTab>('players')
+  const tab = section ?? pickedTab
 
   const {
     players,
@@ -70,6 +71,10 @@ export default function ManageView() {
     const info = await getStorageUsage()
     setStorageInfo(info)
   }
+
+  useEffect(() => {
+    if (section === 'audio') void getStorageUsage().then(setStorageInfo)
+  }, [section])
 
   const handleSavePlayerAudio = (assignment: AudioAssignment) => {
     const existingById = assignments.find(a => a.id === assignment.id)
@@ -116,7 +121,7 @@ export default function ManageView() {
           )}
         </div>
       )}
-      <div className="manage-tabs">
+      {!section && <div className="manage-tabs">
         {(['players', 'audio'] as const).map(t => (
           <button
             key={t}
@@ -129,7 +134,7 @@ export default function ManageView() {
             {t.charAt(0).toUpperCase() + t.slice(1)}
           </button>
         ))}
-      </div>
+      </div>}
 
       {tab === 'players' && (
         <PlayersTab
@@ -560,15 +565,16 @@ function AudioTab({
           </>
         )}
         {selectedFile && fileDuration != null && fileDuration > 0 && (
-          <PreviewTimeBar
+          <WaveformTrimmer
+            filePath={selectedFile}
             fileDuration={fileDuration}
             startTime={startTime}
             endTime={endTime}
-            currentPosition={playbackPosition}
-            onSeek={(seconds) => {
-              seekToFullPosition(seconds)
-              setStartTime(seconds)
-              setEndTime(seconds + duration)
+            playhead={playbackPosition}
+            onChange={(s, e) => {
+              setStartTime(s)
+              setEndTime(e)
+              setDuration(e - s)
             }}
           />
         )}

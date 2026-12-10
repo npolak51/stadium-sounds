@@ -96,6 +96,43 @@ export const ReorderIcon = (p: IconProps) => (
   <Icon {...p}><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></Icon>
 )
 
+export const LockIcon = (p: IconProps) => (
+  <Icon {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></Icon>
+)
+export const CheckIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M20 6 9 17l-5-5" /></Icon>
+)
+export const ArrowRightIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></Icon>
+)
+export const BatIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M4 20 14 10" /><path d="m14 10 3-3a2.1 2.1 0 0 1 3 3l-3 3" /></Icon>
+)
+export const BallIcon = (p: IconProps) => (
+  <Icon {...p}><circle cx="12" cy="12" r="8" /><path d="M8.5 6.5c1.5 3 1.5 8 0 11M15.5 6.5c-1.5 3-1.5 8 0 11" /></Icon>
+)
+export const DuckIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M11 5 6 9H2v6h4l5 4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /></Icon>
+)
+export const SkipIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M5 5v14l10-7z" fill="currentColor" /><path d="M19 5v14" /></Icon>
+)
+export const MinusIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M5 12h14" /></Icon>
+)
+export const SunIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+  </Icon>
+)
+export const MoonIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></Icon>
+)
+export const ChevronDownIcon = (p: IconProps) => (
+  <Icon {...p}><path d="m6 9 6 6 6-6" /></Icon>
+)
+
 /** Animated equalizer bars shown on whatever is currently playing. */
 export function EqualizerIcon({ size = 18 }: { size?: number }) {
   return (

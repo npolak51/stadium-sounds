@@ -23,6 +23,7 @@ interface AppDataContextValue {
   removeAssignment: (assignment: AudioAssignment) => void
   reorderPlaylist: (from: number[], to: number) => void
   reorderPlayerMusic: (orderedAssignmentIds: string[]) => void
+  reorderPads: (orderedAssignmentIds: string[]) => void
   normalizePlaylistOrder: () => void
   setPlaylistOrder: (assignment: AudioAssignment) => void
   saveCurrentPlaylist: (name: string) => void
@@ -159,6 +160,17 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       return prev.map(a => {
         const order = orderMap.get(a.id)
         return order !== undefined ? { ...a, playerOrder: order } : a
+      })
+    })
+  }, [])
+
+  const reorderPads = useCallback((orderedAssignmentIds: string[]) => {
+    if (orderedAssignmentIds.length === 0) return
+    setAssignments(prev => {
+      const orderMap = new Map(orderedAssignmentIds.map((id, i) => [id, i]))
+      return prev.map(a => {
+        const order = orderMap.get(a.id)
+        return order !== undefined ? { ...a, padOrder: order } : a
       })
     })
   }, [])
@@ -336,6 +348,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     removeAssignment,
     reorderPlaylist,
     reorderPlayerMusic,
+    reorderPads,
     normalizePlaylistOrder,
     setPlaylistOrder,
     saveCurrentPlaylist,
