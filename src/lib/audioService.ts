@@ -51,8 +51,34 @@ let duckInterval: ReturnType<typeof setInterval> | null = null
 /** Bumped on every new play/preview, so event handlers of replaced audio elements do nothing. */
 let playToken = 0
 
+/**
+ * Volume leveling: a per-clip gain (linear) so every clip plays at about the same loudness.
+ * The leveling module registers the provider; 1 = unchanged.
+ */
+let clipGain = 1
+type LevelProvider = (filePath: string, startTime: number, endTime: number) => number
+let levelProvider: LevelProvider | null = null
+
+export function setLevelProvider(fn: LevelProvider | null): void {
+  levelProvider = fn
+}
+
+function levelFor(filePath: string, startTime: number, endTime: number): number {
+  try {
+    const g = levelProvider ? levelProvider(filePath, startTime, endTime) : 1
+    return Number.isFinite(g) && g > 0 ? g : 1
+  } catch {
+    return 1
+  }
+}
+
+/** True while something is actually playing (used to pause background work). */
+export function isPlaybackActive(): boolean {
+  return currentAudio != null && !currentAudio.paused
+}
+
 function targetGain(): number {
-  return globalVolume * duckFactor
+  return globalVolume * duckFactor * clipGain
 }
 
 function resetDuck(): void {
@@ -180,7 +206,8 @@ function currentOutputGain(): number {
 /** Volume as the user set it (ignores duck), so the volume slider doesn't jump when ducking. */
 function reportedVolume(): number {
   if (!currentGainNode) return globalVolume
-  return duckFactor > 0 ? Math.min(1, currentGainNode.gain.value / duckFactor) : globalVolume
+  const scale = duckFactor * clipGain
+  return scale > 0 ? Math.min(1, currentGainNode.gain.value / scale) : globalVolume
 }
 
 export type PlaybackState = {
@@ -328,6 +355,7 @@ export async function play(
     stop(true)
   }
   resetDuck()
+  clipGain = levelFor(assignment.filePath, assignment.startTime, assignment.endTime)
   const token = ++playToken
   onNaturalPlaybackEnd = options?.onNaturalEnd ?? null
   let blob = getBlobForPlay(assignment.filePath)
@@ -554,6 +582,7 @@ export async function previewPlay(
 ): Promise<void> {
   stop(true)
   playToken++
+  clipGain = levelFor(filePath, startTime, endTime)
   let blob = getBlobForPlay(filePath)
   if (!blob) {
     blob = await getAudioBlob(filePath) ?? null

@@ -21,6 +21,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { useAppData } from '../context/AppDataContext'
 import { useGame, updateGame, startNewGame, SCHOOL_COLORS, type Theme } from '../lib/gameSettings'
 import { savedLineup, currentLineup, benchOf, walkupFor, type LineupSize } from '../lib/lineup'
+import { levelAdjustmentDb, useLevelingStatus } from '../lib/leveling'
 import { previewPlay, subscribe, stop, getAudioDuration, preloadBlobs } from '../lib/audioService'
 import type { AudioAssignment, Player, SoundEffectCategory, TeamType } from '../types'
 import WaveformTrimmer from '../components/WaveformTrimmer'
@@ -97,6 +98,19 @@ function ClipEditor({
 
   const dirty =
     start !== assignment.startTime || end !== assignment.endTime || fadeIn !== assignment.fadeIn || fadeOut !== assignment.fadeOut
+  const { leveling } = useGame()
+  useLevelingStatus() // re-render when a measurement finishes
+  const timesChanged = start !== assignment.startTime || end !== assignment.endTime
+  const adj = levelAdjustmentDb(assignment.filePath, assignment.startTime, assignment.endTime)
+  const levelText = !leveling
+    ? 'Volume leveling is off'
+    : timesChanged
+      ? 'Leveling is measured again after you save'
+      : adj == null
+        ? 'Measuring loudness…'
+        : Math.abs(adj) < 0.5
+          ? 'Leveling: no change needed'
+          : `Leveling: ${adj > 0 ? '+' : '−'}${Math.abs(adj).toFixed(1)} dB (${adj > 0 ? 'turned up' : 'turned down'})`
 
   return (
     <div className="clip-editor">
@@ -128,6 +142,7 @@ function ClipEditor({
         <label className="check">
           <input type="checkbox" checked={fadeOut} onChange={e => setFadeOut(e.target.checked)} /> Fade out
         </label>
+        <span className="level-readout">{levelText}</span>
         <span className="spacer" />
         <button
           type="button"
@@ -606,7 +621,8 @@ function PadsSection() {
 /* ---------- Display ---------- */
 
 function DisplaySection() {
-  const { theme, accent } = useGame()
+  const { theme, accent, leveling } = useGame()
+  const level = useLevelingStatus()
   const themes: { id: Theme; label: string; note: string; icon: React.ReactNode }[] = [
     { id: 'night', label: 'Night', note: 'Dark, for evening games and indoors', icon: <MoonIcon size={20} /> },
     { id: 'day', label: 'Day', note: 'Light and high-contrast, for direct sun', icon: <SunIcon size={20} /> }
@@ -656,6 +672,33 @@ function DisplaySection() {
         ))}
       </div>
       <p className="muted">Used for selected tabs and main buttons. Every color here keeps white text readable.</p>
+
+      <h3 className="setup-sub">Volume leveling</h3>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={leveling}
+        className={`switch-row ${leveling ? 'on' : ''}`}
+        onClick={() => updateGame({ leveling: !leveling })}
+      >
+        <span className="switch-text">
+          <strong>Play every clip at about the same loudness</strong>
+          <span className="muted">
+            Loud songs are turned down and quiet ones turned up, never enough to distort. Each clip is measured
+            between its start and end.
+          </span>
+        </span>
+        <span className="switch" aria-hidden="true">
+          <span className="switch-knob" />
+        </span>
+      </button>
+      {leveling && level.total > 0 && (
+        <p className="muted level-status" role="status">
+          {level.measured < level.total
+            ? `Measuring clips… ${level.measured} of ${level.total}. This pauses while anything is playing.`
+            : `All ${level.total} clips measured.`}
+        </p>
+      )}
     </section>
   )
 }

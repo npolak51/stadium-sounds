@@ -21,6 +21,8 @@ export interface GameState {
   subs: Partial<Record<TeamType, string[]>>
   /** Local date (YYYY-MM-DD) of the current game; a new day starts a new game */
   gameDay: string
+  /** Volume leveling: play every clip at about the same loudness */
+  leveling: boolean
 }
 
 export const SCHOOL_COLORS = ['#2F6FD6', '#B3261E', '#1F7A3A', '#6B3FA0', '#C2410C', '#0F766E']
@@ -40,7 +42,8 @@ const DEFAULTS: GameState = {
   lineupSize: { Varsity: 9, 'JV Blue': 9, 'JV Gold': 9 },
   batterIndex: { Varsity: 0, 'JV Blue': 0, 'JV Gold': 0 },
   subs: {},
-  gameDay: today()
+  gameDay: today(),
+  leveling: true
 }
 
 /** What a new game resets: substitutions, leadoff batter, batting first. Settings stay. */
@@ -98,6 +101,11 @@ function subscribe(l: () => void) {
 /** Start a new game: undo substitutions, back to the leadoff batter. */
 export function startNewGame() {
   updateGame({ ...NEW_GAME, gameDay: today() })
+}
+
+/** Current settings outside React (e.g. in the audio engine). */
+export function getGame(): GameState {
+  return state
 }
 
 export function useGame(): GameState {

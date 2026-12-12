@@ -9,6 +9,7 @@ import GameView from './views/GameView'
 import SetupView from './views/SetupView'
 import { preloadBlobs } from './lib/audioService'
 import { useGame } from './lib/gameSettings'
+import { levelClips } from './lib/leveling'
 
 type Mode = 'game' | 'setup'
 
@@ -17,6 +18,8 @@ function PreloadAudio() {
   useEffect(() => {
     const paths = assignments.map(a => a.filePath).filter(Boolean)
     if (paths.length) preloadBlobs(paths)
+    // Measure loudness of any new or changed clips, in the background
+    levelClips(assignments)
   }, [assignments])
   return null
 }
