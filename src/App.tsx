@@ -7,7 +7,7 @@ import { PwaUpdateProvider } from './contexts/PwaUpdateContext'
 import { UpdateBanner } from './components/UpdateBanner'
 import GameView from './views/GameView'
 import SetupView from './views/SetupView'
-import { preloadBlobs } from './lib/audioService'
+import { preloadBlobs, warmUpAudio } from './lib/audioService'
 import { useGame } from './lib/gameSettings'
 import { levelClips } from './lib/leveling'
 
@@ -22,6 +22,15 @@ function PreloadAudio() {
     levelClips(assignments)
   }, [assignments])
   return null
+}
+
+/** Wake the audio system on any touch, so the first sound of a session isn't delayed. */
+function useWarmAudio() {
+  useEffect(() => {
+    const events = ['pointerdown', 'touchend', 'click', 'keydown'] as const
+    events.forEach(e => document.addEventListener(e, warmUpAudio, { capture: true, passive: true }))
+    return () => events.forEach(e => document.removeEventListener(e, warmUpAudio, { capture: true }))
+  }, [])
 }
 
 /** Applies the day/night theme and school color to the whole page. */
@@ -41,6 +50,7 @@ function App() {
   // Game mode is the default: it's what you want on screen when the app opens at the field
   const [mode, setMode] = useState<Mode>('game')
   useTheme()
+  useWarmAudio()
 
   useEffect(() => {
     window.scrollTo(0, 0)

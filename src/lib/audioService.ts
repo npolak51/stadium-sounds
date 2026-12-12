@@ -166,6 +166,33 @@ function getOrCreateAudioContext(): AudioContext {
   return audioContext
 }
 
+/**
+ * Wake the audio system before the first sound is needed. iPads keep web audio switched
+ * off until a touch asks for it, which makes the first sound of a session slow. Called on
+ * every touch/key press: it does nothing once audio is running, and wakes it again after
+ * the iPad slept or the app was in the background.
+ */
+export function warmUpAudio(): void {
+  let ctx: AudioContext
+  try {
+    ctx = getOrCreateAudioContext()
+  } catch {
+    return
+  }
+  if (ctx.state === 'running') return
+  void ctx.resume().catch(() => {})
+  // iOS also wants a sound started during the touch itself: play one silent sample
+  try {
+    const silence = ctx.createBuffer(1, 1, ctx.sampleRate)
+    const src = ctx.createBufferSource()
+    src.buffer = silence
+    src.connect(ctx.destination)
+    src.start(0)
+  } catch {
+    /* ignore */
+  }
+}
+
 async function ensureContextRunning(): Promise<void> {
   const ctx = getOrCreateAudioContext()
   if (ctx.state === 'suspended') {
