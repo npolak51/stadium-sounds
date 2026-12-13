@@ -34,8 +34,12 @@ import {
   SunIcon,
   MoonIcon,
   ChevronDownIcon,
-  AlertIcon
+  AlertIcon,
+  GearIcon
 } from '../components/Icons'
+import type { SetupTab } from './SetupView'
+import { useSafetyStatus } from '../lib/backup'
+import { useScreenWakeLock } from '../lib/wakeLock'
 import './GameView.css'
 
 const stripExt = (name: string) => name.replace(/\.[^/.]+$/, '')
@@ -60,6 +64,72 @@ function clipLength(a: AudioAssignment): number {
 }
 
 /* ---------- Small pieces ---------- */
+
+/** Before there's a lineup there's nothing to protect: Setup opens with a plain tap */
+function OpenSetupButton({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button type="button" className="unlock-btn open" onClick={onOpen}>
+      <GearIcon size={16} />
+      <span>Setup</span>
+    </button>
+  )
+}
+
+/** First run: what the app does, three steps, and one obvious way in. */
+function Welcome({ onSetUp, onRestore }: { onSetUp: () => void; onRestore: () => void }) {
+  const { standalone } = useSafetyStatus()
+  const steps = [
+    ['Add your team', 'Paste a roster from a text or email, or type names and numbers.'],
+    ['Add sounds', 'Pick songs from Files, say what each one is for, and trim it on the waveform.'],
+    ['Set the lineup', 'Drag nine (or ten) into the batting order. Everyone else sits on the bench.']
+  ]
+  return (
+    <div className="welcome mode-page">
+      <svg className="welcome-mark" width="88" height="88" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+        <circle cx="48" cy="48" r="30" stroke="var(--jersey)" strokeWidth="4" />
+        <path d="M30 26c7 6 7 38 0 44M66 26c-7 6-7 38 0 44" stroke="var(--jersey)" strokeWidth="3" strokeLinecap="round" />
+        <path d="M10 36c-4 8-4 16 0 24M86 36c4 8 4 16 0 24" stroke="var(--primary-strong)" strokeWidth="4" strokeLinecap="round" />
+      </svg>
+      <div className="welcome-head">
+        <span className="eyebrow">Welcome</span>
+        <h1 className="welcome-title">Stadium Sounds</h1>
+        <p className="welcome-lede">
+          Walk-ups, pitcher entrances, crowd pads and inning-break music, all from one screen. Three steps and you’re ready
+          for first pitch.
+        </p>
+      </div>
+      <ol className="welcome-steps">
+        {steps.map(([title, text], i) => (
+          <li key={title}>
+            <span className={`welcome-num ${i === 0 ? 'first' : ''}`}>{i + 1}</span>
+            <span className="welcome-step-text">
+              <strong>{title}</strong>
+              <span>{text}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className="welcome-actions">
+        <button type="button" className="btn-primary welcome-go" onClick={onSetUp}>
+          Set up your team <ArrowRightIcon size={22} />
+        </button>
+        <button type="button" className="btn-secondary welcome-restore" onClick={onRestore}>
+          Restore from a backup file
+        </button>
+      </div>
+      {!standalone && (
+        <aside className="welcome-tip">
+          <strong>First, add this app to your Home Screen</strong>
+          <span>
+            In Safari tap Share, then Add to Home Screen, and open it from that icon from now on. It runs full screen and keeps
+            your songs from being cleared after a week away.
+          </span>
+        </aside>
+      )}
+      <p className="muted welcome-foot">Setup opens with a tap until you have a lineup. After that, hold Locked to change anything mid-game.</p>
+    </div>
+  )
+}
 
 /** Lock button: hold for ~0.8 s to leave Game mode, so a stray tap can't open Setup mid-game. */
 function HoldToUnlock({ onUnlock }: { onUnlock: () => void }) {
@@ -375,7 +445,7 @@ function SubstituteSheet({
             })}
           </div>
         ) : (
-          <p className="empty-hint">Nobody is on the bench. Add players to the team in Setup → Roster.</p>
+          <p className="empty-hint">Nobody is on the bench. Add players in Setup → Team.</p>
         )}
         <p className="sheet-note">
           The new player bats {ordinal(spot + 1)}. {outgoing.name || 'This batter'} moves to the bench. Substitutions reset when
@@ -383,6 +453,123 @@ function SubstituteSheet({
         </p>
       </section>
     </div>
+  )
+}
+
+/** Pads longer than this are full songs (anthem, 7th-inning stretch): they need a hold to start */
+const LONG_PAD_SECONDS = 30
+const HOLD_MS = 600
+
+function ProgressRing({ progress, size = 26 }: { progress: number; size?: number }) {
+  return (
+    <svg className="pad-ring" width={size} height={size} viewBox="0 0 36 36" aria-hidden="true">
+      <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="4" />
+      <circle
+        cx="18"
+        cy="18"
+        r="15"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="4"
+        strokeLinecap="round"
+        strokeDasharray={`${(progress * 94.25).toFixed(1)} 94.25`}
+        transform="rotate(-90 18 18)"
+      />
+    </svg>
+  )
+}
+
+/**
+ * One sound pad. Short pads play on a tap. Long pads (full songs) start only after a ~0.6 s
+ * hold, so a stray tap can't start the anthem. The sound starts when the finger lifts: iPad
+ * only lets audio start from a touch, not from a timer.
+ */
+function Pad({
+  assignment,
+  kind,
+  isActive,
+  progress,
+  disabled,
+  onPlay
+}: {
+  assignment: AudioAssignment
+  kind: string
+  isActive: boolean
+  progress: number
+  disabled: boolean
+  onPlay: () => void
+}) {
+  const seconds = Math.max(0, assignment.endTime - assignment.startTime)
+  const long = seconds > LONG_PAD_SECONDS
+  const [holding, setHolding] = useState(false)
+  const [armed, setArmed] = useState(false)
+  const [hint, setHint] = useState(false)
+  const timer = useRef<number | null>(null)
+  const hintTimer = useRef<number | null>(null)
+  const name = assignment.soundEffectName || stripExt(assignment.fileName)
+  const length = `${Math.floor(seconds / 60)}:${Math.round(seconds % 60).toString().padStart(2, '0')}`
+
+  const reset = () => {
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = null
+    setHolding(false)
+    setArmed(false)
+  }
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current)
+      if (hintTimer.current) clearTimeout(hintTimer.current)
+    },
+    []
+  )
+
+  const longHandlers = {
+    onPointerDown: () => {
+      if (disabled) return
+      reset()
+      setHolding(true)
+      timer.current = window.setTimeout(() => {
+        timer.current = null
+        setArmed(true)
+        if (navigator.vibrate) navigator.vibrate(15)
+      }, HOLD_MS)
+    },
+    onPointerUp: () => {
+      if (disabled) return
+      if (armed) onPlay()
+      else if (!isActive) {
+        setHint(true)
+        if (hintTimer.current) clearTimeout(hintTimer.current)
+        hintTimer.current = window.setTimeout(() => setHint(false), 1600)
+      }
+      reset()
+    },
+    onPointerLeave: reset,
+    onPointerCancel: reset,
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        onPlay()
+      }
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className={`pad pad-${kind} ${long ? 'long' : ''} ${isActive ? 'active' : ''} ${holding ? 'holding' : ''} ${armed ? 'armed' : ''}`}
+      onClick={long ? undefined : onPlay}
+      {...(long ? longHandlers : {})}
+      disabled={disabled}
+      aria-pressed={isActive}
+      aria-label={`${name}, ${length}${long ? '. Long song: press and hold to start' : ''}`}
+    >
+      {long && <span className="pad-hold-fill" aria-hidden="true" />}
+      {isActive && <ProgressRing progress={progress} />}
+      <span className="pad-label">{name}</span>
+      <span className="pad-len">{hint ? 'Hold to start' : armed ? 'Release to play' : long ? `${length} · hold` : length}</span>
+    </button>
   )
 }
 
@@ -394,8 +581,9 @@ const PAD_KIND: Record<SoundEffectCategory, string> = {
 
 /* ---------- Game mode ---------- */
 
-export default function GameView({ onUnlock }: { onUnlock: () => void }) {
-  const { players, assignments, savedPlaylists, loadPlaylist, deletePlaylist } = useAppData()
+export default function GameView({ onUnlock }: { onUnlock: (tab?: SetupTab) => void }) {
+  const { loaded, players, assignments, savedPlaylists, loadPlaylist, deletePlaylist } = useAppData()
+  useScreenWakeLock()
   const game = useGame()
   const { team, half } = game
 
@@ -412,6 +600,9 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
   const [showLoadPlaylist, setShowLoadPlaylist] = useState(false)
   const [preloadReady, setPreloadReady] = useState(false)
   const [playError, setPlayError] = useState<string | null>(null)
+  /** The current inning break: when it started and how many songs have played */
+  const [breakRun, setBreakRun] = useState<{ start: number; songs: number } | null>(null)
+  const [clock, setClock] = useState(() => Date.now())
 
   const teamOf = (a: AudioAssignment) => players.find(p => p.id === a.player)?.team
   const playerOf = (a: AudioAssignment | undefined) =>
@@ -444,6 +635,15 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
   const inHoleId = n > 2 ? lineup[(batterIdx + 2) % n] : undefined
   const setBatter = (i: number) =>
     updateGame(s => ({ batterIndex: { ...s.batterIndex, [team]: ((i % n) + n) % n } }))
+
+  const onDeckWalkup = walkupFor(assignments, onDeckId)
+
+  /** Up next: the on-deck batter comes up and their walk-up starts, in one tap */
+  const upNext = () => {
+    if (n < 2) return
+    setBatter(batterIdx + 1)
+    if (onDeckWalkup) void playAssignment(onDeckWalkup)
+  }
 
   const substitute = (spot: number, incomingId: string) => {
     const next = [...lineup]
@@ -484,6 +684,22 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
       setCurrentPlayingPlaylistId(null)
     }
   }, [playbackState?.currentAssignment])
+
+  // The break is over once something else plays, or the music has stayed stopped for a moment
+  // (between two break songs there's a brief gap, which mustn't reset the timer)
+  const breakPurpose = playbackState?.currentAssignment?.purpose ?? null
+  useEffect(() => {
+    if (breakPurpose === 'In-Game Playlist') return
+    const t = window.setTimeout(() => setBreakRun(null), breakPurpose ? 0 : 2500)
+    return () => clearTimeout(t)
+  }, [breakPurpose])
+
+  // Break timer ticks once a second, only while break music is going
+  useEffect(() => {
+    if (!breakRun) return
+    const t = window.setInterval(() => setClock(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [breakRun])
 
   const playablePaths = assignments.map(a => a.filePath).filter(Boolean)
 
@@ -562,6 +778,11 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
         setCurrentPlayingPitcherEntranceId(a.purpose === 'Pitcher Entrance' ? a.id : null)
         setCurrentPlayingSoundEffectId(a.purpose === 'Sound Effect' ? a.id : null)
         setCurrentPlayingPlaylistId(a.purpose === 'In-Game Playlist' ? a.id : null)
+        if (a.purpose === 'In-Game Playlist') {
+          const now = Date.now()
+          setClock(now)
+          setBreakRun(b => (b ? { ...b, songs: b.songs + 1 } : { start: now, songs: 1 }))
+        }
       } catch (e) {
         console.error(e)
         setPlayError(e instanceof Error ? e.message : 'Playback failed')
@@ -573,6 +794,23 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
   useEffect(() => {
     playAssignmentRef.current = playAssignment
   }, [playAssignment])
+
+  // Advance after walk-up: when the batter's walk-up ends or is faded out, the next batter
+  // comes up. Not when something else interrupts it, and not on pause.
+  const lastSound = useRef<AudioAssignment | null>(null)
+  const autoRef = useRef({ on: game.autoAdvance, atBatId, batterIdx })
+  useEffect(() => {
+    autoRef.current = { on: game.autoAdvance, atBatId, batterIdx }
+  })
+  useEffect(() => {
+    const now = playbackState?.currentAssignment ?? null
+    const before = lastSound.current
+    lastSound.current = now
+    const { on, atBatId: batterId, batterIdx: idx } = autoRef.current
+    if (on && !now && before?.purpose === 'Player Music' && before.player && before.player === batterId) {
+      updateGame(s => ({ batterIndex: { ...s.batterIndex, [team]: n ? (idx + 1) % n : 0 } }))
+    }
+  }, [playbackState?.currentAssignment, team, n])
 
   /** Inning break: start the playlist (shuffled by default) */
   const startInningBreak = () => {
@@ -636,12 +874,15 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
   const atBatPlayer = playerById(atBatId)
   const subOutgoing = subSpot != null ? playerById(lineup[subSpot]) : undefined
 
+  if (loaded && players.length === 0 && assignments.length === 0) {
+    return <Welcome onSetUp={() => onUnlock('team')} onRestore={() => onUnlock('gameday')} />
+  }
+
   return (
     <div className="game-view mode-page" ref={gameViewRef}>
       <header className="mode-header">
         <div className="mode-header-text">
-          <span className="eyebrow">{team}</span>
-          <h1 className="mode-title">Stadium Sounds</h1>
+          <h1 className="mode-title">{team}</h1>
         </div>
         <div className="mode-header-actions">
           <span className={`ready-chip ${readyChip.tone}`} role="status">
@@ -659,7 +900,7 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
           >
             {game.theme === 'day' ? <MoonIcon size={18} /> : <SunIcon size={18} />}
           </button>
-          <HoldToUnlock onUnlock={onUnlock} />
+          {lineup.length > 0 ? <HoldToUnlock onUnlock={() => onUnlock()} /> : <OpenSetupButton onOpen={() => onUnlock()} />}
         </div>
       </header>
 
@@ -708,7 +949,7 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
                     <MusicIcon size={16} />
                     {atBat
                       ? `${stripExt(atBat.fileName)} · ${formatTime(atBat.startTime)} – ${formatTime(atBat.endTime)}`
-                      : 'No walk-up song · add one in Setup → Lineup'}
+                      : 'No walk-up song · add one in Setup → Team'}
                   </span>
                 </div>
               </div>
@@ -721,27 +962,37 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
                 onPlay={() => atBat && void playAssignment(atBat)}
               />
               <div className="on-deck-row">
-                <DeckCard
-                  label="On deck"
-                  player={playerById(onDeckId)}
-                  onTap={() => setBatter(batterIdx + 1)}
-                  onHold={() => setSubSpot((batterIdx + 1) % n)}
-                />
+                <div className="on-deck-group">
+                  <DeckCard
+                    label="On deck"
+                    player={playerById(onDeckId)}
+                    onTap={() => setBatter(batterIdx + 1)}
+                    onHold={() => setSubSpot((batterIdx + 1) % n)}
+                  />
+                  <button
+                    type="button"
+                    className="up-next"
+                    onClick={upNext}
+                    disabled={n < 2 || !preloadReady}
+                    aria-label={
+                      onDeckWalkup
+                        ? `Up next: bring up #${playerById(onDeckId)?.number ?? ''} ${playerById(onDeckId)?.name ?? ''} and play their walk-up`
+                        : 'Up next: bring up the next batter'
+                    }
+                  >
+                    <span className="up-next-main">
+                      {onDeckWalkup ? <PlayIcon size={18} /> : <ArrowRightIcon size={18} />}
+                      Up next
+                    </span>
+                    <span className="up-next-sub">{onDeckWalkup ? 'advance + play' : 'no walk-up song'}</span>
+                  </button>
+                </div>
                 <DeckCard
                   label="In the hole"
                   player={playerById(inHoleId)}
                   onTap={() => setBatter(batterIdx + 2)}
                   onHold={() => setSubSpot((batterIdx + 2) % n)}
                 />
-                <button
-                  type="button"
-                  className="next-batter"
-                  onClick={() => setBatter(batterIdx + 1)}
-                  disabled={n < 2}
-                >
-                  Next batter
-                  <ArrowRightIcon size={18} />
-                </button>
               </div>
               <div className="order-strip" role="group" aria-label="Batting order">
                 {lineup.map((id, i) => {
@@ -758,11 +1009,19 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
                   )
                 })}
                 <span className="order-hint">Tap to jump · hold to sub</span>
+                <label className="auto-advance">
+                  <input
+                    type="checkbox"
+                    checked={game.autoAdvance}
+                    onChange={e => updateGame({ autoAdvance: e.target.checked })}
+                  />
+                  Advance after walk-up
+                </label>
               </div>
             </>
           ) : (
             <p className="empty-hint">
-              No lineup for {team} yet. Unlock Setup and add players to the lineup.
+              No lineup for {team} yet. Open Setup → Team and put players in the lineup.
             </p>
           )}
         </section>
@@ -818,7 +1077,7 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
             </div>
           ) : (
             <p className="empty-hint">
-              No pitcher entrance songs for {team} yet. Unlock Setup and add them in Roster.
+              No pitcher entrance songs for {team} yet. Add them in Setup → Sounds.
             </p>
           )}
         </section>
@@ -864,36 +1123,19 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
             const isActive = currentPlayingSoundEffectId === a.id && current?.id === a.id
             const progress = isActive ? (playbackState?.progress ?? 0) : 0
             return (
-              <button
+              <Pad
                 key={a.id}
-                type="button"
-                className={`pad pad-${PAD_KIND[padCategory]} ${isActive ? 'active' : ''}`}
-                onClick={() => void playAssignment(a)}
+                assignment={a}
+                kind={PAD_KIND[padCategory]}
+                isActive={isActive}
+                progress={progress}
                 disabled={!preloadReady}
-                aria-pressed={isActive}
-              >
-                {isActive && (
-                  <svg className="pad-ring" width="26" height="26" viewBox="0 0 36 36" aria-hidden="true">
-                    <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="4" />
-                    <circle
-                      cx="18"
-                      cy="18"
-                      r="15"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                      strokeDasharray={`${(progress * 94.25).toFixed(1)} 94.25`}
-                      transform="rotate(-90 18 18)"
-                    />
-                  </svg>
-                )}
-                <span className="pad-label">{a.soundEffectName || stripExt(a.fileName)}</span>
-              </button>
+                onPlay={() => void playAssignment(a)}
+              />
             )
           })}
           {pads.length === 0 && (
-            <p className="empty-hint">No {padCategory} sounds yet. Unlock Setup and add them in Audio library.</p>
+            <p className="empty-hint">No {padCategory} pads yet. Add them in Setup → Sounds.</p>
           )}
         </div>
       </section>
@@ -904,8 +1146,19 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
             <div className="break-now">
               <EqualizerIcon />
               <span className="break-now-text">
-                <span className="label-caps">Inning break</span>
+                <span className="label-caps">
+                  Inning break
+                  {breakRun && (
+                    <>
+                      {' · '}
+                      <span className="break-clock">{formatTime(Math.max(0, (clock - breakRun.start) / 1000))}</span>
+                    </>
+                  )}
+                </span>
                 <span className="break-now-title">{stripExt(playbackTrackLabel(current))}</span>
+                <span className="break-now-sub">
+                  Song {breakRun?.songs ?? 1} · {playlistItems.length} in the list{shuffleEnabled ? ' · shuffled' : ''}
+                </span>
               </span>
               <button type="button" className="btn-secondary break-skip" onClick={skipSong}>
                 <SkipIcon size={18} />
@@ -930,12 +1183,13 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
           )}
           <button
             type="button"
-            className="icon-square"
+            className="songs-toggle"
             onClick={() => setShowSongs(v => !v)}
             aria-expanded={showSongs}
             aria-label="Show playlist songs and options"
           >
-            <ChevronDownIcon size={20} className={showSongs ? 'flip' : ''} />
+            <span>Songs</span>
+            <ChevronDownIcon size={18} className={showSongs ? 'flip' : ''} />
           </button>
         </div>
         {showSongs && (
@@ -943,22 +1197,21 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
             <div className="songs-actions">
               <button
                 type="button"
-                className={`icon-btn ${shuffleEnabled ? 'active' : ''}`}
+                className={`labeled-toggle ${shuffleEnabled ? 'active' : ''}`}
                 onClick={() => setShuffleEnabled(v => !v)}
-                aria-label="Shuffle"
                 aria-pressed={shuffleEnabled}
-                title={shuffleEnabled ? 'Shuffle on' : 'Shuffle off'}
               >
-                <ShuffleIcon />
+                <ShuffleIcon size={18} />
+                Shuffle {shuffleEnabled ? 'on' : 'off'}
               </button>
               <button
                 type="button"
-                className={`icon-btn ${repeatMode !== 'None' ? 'active' : ''}`}
+                className={`labeled-toggle ${repeatMode !== 'None' ? 'active' : ''}`}
                 onClick={() => setRepeatMode(repeatMode === 'None' ? 'All' : repeatMode === 'All' ? 'One' : 'None')}
-                aria-label={`Repeat: ${repeatMode === 'None' ? 'off' : repeatMode === 'All' ? 'all' : 'one song'}`}
+                aria-label={`Repeat: ${repeatMode === 'None' ? 'off' : repeatMode === 'All' ? 'all songs' : 'one song'}. Tap to change`}
               >
-                <RepeatIcon />
-                {repeatMode === 'One' && <span className="icon-btn-badge">1</span>}
+                <RepeatIcon size={18} />
+                {repeatMode === 'None' ? 'Repeat off' : repeatMode === 'All' ? 'Repeat all' : 'Repeat one'}
               </button>
               <button type="button" className="btn-secondary" onClick={() => setShowLoadPlaylist(true)}>
                 <ListIcon size={18} />
@@ -984,7 +1237,7 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
                 )
               })}
               {playlistItems.length === 0 && (
-                <p className="empty-hint">Load a saved playlist, or add songs in Setup → Audio library.</p>
+                <p className="empty-hint">Load a saved playlist, or add songs in Setup → Sounds.</p>
               )}
             </div>
           </div>

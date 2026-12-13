@@ -6,7 +6,7 @@ import { AppDataProvider, useAppData } from './context/AppDataContext'
 import { PwaUpdateProvider } from './contexts/PwaUpdateContext'
 import { UpdateBanner } from './components/UpdateBanner'
 import GameView from './views/GameView'
-import SetupView from './views/SetupView'
+import SetupView, { type SetupTab } from './views/SetupView'
 import { preloadBlobs, warmUpAudio } from './lib/audioService'
 import { useGame, textOn } from './lib/gameSettings'
 import { levelClips } from './lib/leveling'
@@ -55,6 +55,8 @@ function useTheme() {
 function App() {
   // Game mode is the default: it's what you want on screen when the app opens at the field
   const [mode, setMode] = useState<Mode>('game')
+  /** Which Setup tab to open (the welcome screen's Restore button goes straight to Game day) */
+  const [setupTab, setSetupTab] = useState<SetupTab>('team')
   useTheme()
   useWarmAudio()
 
@@ -75,9 +77,14 @@ function App() {
           <UpdateBanner />
           <UndoToast />
           {mode === 'game' ? (
-            <GameView onUnlock={() => setMode('setup')} />
+            <GameView
+              onUnlock={(tab = 'team') => {
+                setSetupTab(tab)
+                setMode('setup')
+              }}
+            />
           ) : (
-            <SetupView onDone={() => setMode('game')} />
+            <SetupView initialTab={setupTab} onDone={() => setMode('game')} />
           )}
         </div>
       </AppDataProvider>

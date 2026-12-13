@@ -4,6 +4,7 @@ import { useAppData } from '../context/AppDataContext'
 import { getAllAudioPaths } from './audioStorage'
 import { useSafetyStatus, backupIsDue, daysAgo, BACKUP_REMINDER_DAYS } from './backup'
 import { walkupFor } from './lineup'
+import { lastWakeLockResult } from './wakeLock'
 import type { TeamType } from '../types'
 
 export type CheckAction = 'retry-storage' | 'back-up' | 'team' | 'sounds'
@@ -82,6 +83,19 @@ export function useGameDayChecks(team: TeamType): GameDayCheck[] {
             action: { label: 'Open Sounds', does: 'sounds' }
           }
     )
+  }
+
+  const wake = lastWakeLockResult()
+  if (wake === 'on') {
+    checks.push({ id: 'awake', ok: true, title: 'Screen stays awake in Game mode', detail: 'The iPad won’t dim or lock during the game.' })
+  } else if (wake) {
+    checks.push({
+      id: 'awake',
+      ok: true,
+      info: true,
+      title: 'Set Auto-Lock to Never on game day',
+      detail: 'This iPad can’t keep the screen on by itself here. Settings › Display & Brightness › Auto-Lock › Never, then set it back after the game.'
+    })
   }
 
   if (safety.lastBackup == null) {

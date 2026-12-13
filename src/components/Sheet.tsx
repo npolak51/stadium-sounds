@@ -32,7 +32,7 @@ export default function Sheet({
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null
     const panel = panelRef.current
-    const first = panel?.querySelector<HTMLElement>('input, select, textarea, button:not(.sheet-close)')
+    const first = panel?.querySelector<HTMLElement>('input, select, textarea, button:not(.ui-sheet-close)')
     ;(first ?? panel)?.focus({ preventScroll: true })
     openSheets.push(titleId)
     const onKey = (e: KeyboardEvent) => {
@@ -50,27 +50,27 @@ export default function Sheet({
   }, [titleId])
 
   return (
-    <div className="sheet-overlay" onClick={onClose}>
+    <div className="ui-sheet-overlay" onClick={onClose}>
       <div
         ref={panelRef}
-        className={`sheet ${wide ? 'sheet-wide' : ''}`}
+        className={`ui-sheet ${wide ? 'ui-sheet-wide' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
         onClick={e => e.stopPropagation()}
       >
-        <span className="sheet-grabber" aria-hidden="true" />
-        <div className="sheet-head">
-          <h2 id={titleId} className="sheet-title">
+        <span className="ui-sheet-grabber" aria-hidden="true" />
+        <div className="ui-sheet-head">
+          <h2 id={titleId} className="ui-sheet-title">
             {title}
           </h2>
-          <button type="button" className="sheet-close" onClick={onClose} aria-label="Close">
+          <button type="button" className="ui-sheet-close" onClick={onClose} aria-label="Close">
             <PlusIcon size={20} style={{ transform: 'rotate(45deg)' }} />
           </button>
         </div>
-        <div className="sheet-body">{children}</div>
-        {footer && <div className="sheet-foot">{footer}</div>}
+        <div className="ui-sheet-body">{children}</div>
+        {footer && <div className="ui-sheet-foot">{footer}</div>}
       </div>
     </div>
   )

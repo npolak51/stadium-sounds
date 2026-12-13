@@ -13,6 +13,8 @@ import { offerUndo } from '../lib/undo'
 import { getAudioDuration, resetSoundEffectSegmentResume } from '../lib/audioService'
 
 interface AppDataContextValue {
+  /** Saved data has finished loading from this device */
+  loaded: boolean
   players: Player[]
   assignments: AudioAssignment[]
   savedPlaylists: SavedPlaylist[]
@@ -72,6 +74,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [assignments, setAssignments] = useState<AudioAssignment[]>([])
   const [savedPlaylists, setSavedPlaylists] = useState<SavedPlaylist[]>([])
   const initRef = useRef(false)
+  const [loaded, setLoaded] = useState(false)
   /** Set once saved data has loaded: until then the empty starting state must not be saved over it */
   const loadedRef = useRef(false)
   // Latest data, so a delete can remember exactly what it removed (for Undo)
@@ -104,6 +107,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setAssignments(assignmentsData)
     setSavedPlaylists(pl)
     loadedRef.current = true
+    setLoaded(true)
   }, [])
 
   useEffect(() => {
@@ -408,6 +412,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value: AppDataContextValue = {
+    loaded,
     players,
     assignments,
     savedPlaylists,

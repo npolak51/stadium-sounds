@@ -340,7 +340,7 @@ export default function SoundSheet({ start, onClose }: { start: SoundSheetStart;
           </div>
         )}
         {importNote && (
-          <p className="muted sheet-note" role="status">
+          <p className="muted ui-sheet-note" role="status">
             {importNote}
           </p>
         )}
@@ -398,7 +398,7 @@ export default function SoundSheet({ start, onClose }: { start: SoundSheetStart;
             <p className="muted">No {team} players yet. Add them on the Team tab.</p>
           )}
           {existingForPlayer && (
-            <p className="muted sheet-note">
+            <p className="muted ui-sheet-note">
               This replaces their current {purpose === 'Player Music' ? 'walk-up' : 'entrance'}, “{stripExt(existingForPlayer.fileName)}”.
             </p>
           )}

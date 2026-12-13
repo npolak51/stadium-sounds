@@ -1,10 +1,10 @@
 /* Add sound / edit sound sheet */
 
-.sheet-foot .grow-2 {
+.ui-sheet-foot .grow-2 {
   flex: 2;
 }
 
-.sheet-note {
+.ui-sheet-note {
   margin-top: 0.4rem;
   font-size: 0.85rem;
 }

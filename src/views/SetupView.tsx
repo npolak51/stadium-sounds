@@ -13,9 +13,10 @@ import './SetupView.css'
 
 const TEAMS: TeamType[] = ['Varsity', 'JV Blue', 'JV Gold']
 type Tab = 'team' | 'sounds' | 'gameday'
-export default function SetupView({ onDone }: { onDone: () => void }) {
+export type SetupTab = Tab
+export default function SetupView({ onDone, initialTab = 'team' }: { onDone: () => void; initialTab?: Tab }) {
   const game = useGame()
-  const [tab, setTab] = useState<Tab>('team')
+  const [tab, setTab] = useState<Tab>(initialTab)
   const { assignments } = useAppData()
   const safety = useSafetyStatus()
   const checks = useGameDayChecks(game.team)

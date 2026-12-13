@@ -23,6 +23,8 @@ export interface GameState {
   gameDay: string
   /** Volume leveling: play every clip at about the same loudness */
   leveling: boolean
+  /** Move to the next batter by itself when a walk-up ends or is faded out */
+  autoAdvance: boolean
 }
 
 export const SCHOOL_COLORS = ['#2F6FD6', '#B3261E', '#1F7A3A', '#6B3FA0', '#C2410C', '#0F766E', '#C9A227']
@@ -43,7 +45,8 @@ const DEFAULTS: GameState = {
   batterIndex: { Varsity: 0, 'JV Blue': 0, 'JV Gold': 0 },
   subs: {},
   gameDay: today(),
-  leveling: true
+  leveling: true,
+  autoAdvance: false
 }
 
 /** What a new game resets: substitutions, leadoff batter, batting first. Settings stay. */
