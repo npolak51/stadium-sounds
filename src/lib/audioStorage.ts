@@ -106,3 +106,18 @@ export async function clearAllAudioFiles(): Promise<void> {
   ])
   await tx.done
 }
+
+export type StoredAudioRecord = { path: string; blob: Blob; fileName: string; hash?: string; createdAt?: number }
+
+/** Every stored file with its data, for a full backup. Blobs are not read into memory here. */
+export async function getAllAudioRecords(): Promise<StoredAudioRecord[]> {
+  const db = await getAudioDB()
+  return db.getAll('files')
+}
+
+/** Writes one file exactly as given (used when restoring a backup). */
+export async function putAudioRecord(record: StoredAudioRecord): Promise<void> {
+  const db = await getAudioDB()
+  await db.put('files', record)
+  if (record.hash) await db.put('hashes', { hash: record.hash, path: record.path })
+}

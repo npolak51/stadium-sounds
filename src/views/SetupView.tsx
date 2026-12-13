@@ -28,6 +28,8 @@ import WaveformTrimmer from '../components/WaveformTrimmer'
 import ChooseAudioModal from '../components/ChooseAudioModal'
 import EditAssignmentModal from '../components/EditAssignmentModal'
 import ManageView from './ManageView'
+import BackupCard from '../components/BackupCard'
+import { useSafetyStatus, backupIsDue } from '../lib/backup'
 import PlaylistsView from './PlaylistsView'
 import {
   ArrowRightIcon,
@@ -40,7 +42,8 @@ import {
   CheckIcon,
   ChevronDownIcon,
   ArrowDownIcon,
-  SwapIcon
+  SwapIcon,
+  AlertIcon
 } from '../components/Icons'
 import './ManageView.css'
 import './PlaylistsView.css'
@@ -55,7 +58,7 @@ const SECTIONS: { id: Section; label: string }[] = [
   { id: 'pads', label: 'Pads' },
   { id: 'audio', label: 'Audio library' },
   { id: 'playlists', label: 'Playlists' },
-  { id: 'display', label: 'Display' }
+  { id: 'display', label: 'Backup & display' }
 ]
 
 const stripExt = (name: string) => name.replace(/\.[^/.]+$/, '')
@@ -708,6 +711,9 @@ function DisplaySection() {
 export default function SetupView({ onDone }: { onDone: () => void }) {
   const game = useGame()
   const [section, setSection] = useState<Section>('lineup')
+  const { assignments } = useAppData()
+  const safety = useSafetyStatus()
+  const remindBackup = section !== 'display' && assignments.length > 0 && backupIsDue(safety)
 
   return (
     <div className="setup-view mode-page">
@@ -732,6 +738,20 @@ export default function SetupView({ onDone }: { onDone: () => void }) {
         </div>
       </div>
 
+      {remindBackup && (
+        <div className="backup-reminder" role="note">
+          <span>
+            <AlertIcon size={18} />
+            {safety.lastBackup == null
+              ? 'Your songs and setup aren\u2019t backed up yet.'
+              : 'It\u2019s been a while since your last backup.'}
+          </span>
+          <button type="button" className="btn-secondary btn-small" onClick={() => setSection('display')}>
+            Back up
+          </button>
+        </div>
+      )}
+
       <nav className="setup-tabs" aria-label="Setup sections">
         {SECTIONS.map(s => (
           <button
@@ -752,7 +772,12 @@ export default function SetupView({ onDone }: { onDone: () => void }) {
         {section === 'pads' && <PadsSection />}
         {section === 'audio' && <ManageView section="audio" />}
         {section === 'playlists' && <PlaylistsView />}
-        {section === 'display' && <DisplaySection />}
+        {section === 'display' && (
+          <div className="setup-stack">
+            <BackupCard />
+            <DisplaySection />
+          </div>
+        )}
       </div>
     </div>
   )

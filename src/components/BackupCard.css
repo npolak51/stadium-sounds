@@ -1,0 +1,118 @@
+/* Setup → Backup & display: storage status and full backup / restore */
+
+.safety-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.safety-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.safety-row.warn {
+  background: var(--pad-offense-bg);
+  border: 1px solid var(--pad-offense-border);
+}
+
+.safety-dot {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ready-bg);
+  color: var(--ready-text);
+}
+
+.safety-row.warn .safety-dot {
+  background: var(--jersey);
+  color: var(--jersey-ink);
+}
+
+.safety-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.safety-row.warn .safety-text strong {
+  color: var(--pad-offense-text);
+}
+
+.safety-row.warn .safety-text .muted {
+  color: var(--pad-offense-text);
+  opacity: 0.85;
+}
+
+.safety-retry {
+  align-self: flex-start;
+}
+
+.setup-card-actions .btn-primary,
+.setup-card-actions .btn-secondary,
+.setup-card-actions .btn-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 48px;
+}
+
+.backup-note {
+  font-size: 0.85rem;
+  align-self: center;
+}
+
+.backup-note:empty {
+  display: none;
+}
+
+.backup-error {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.restore-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--bg-card));
+}
+
+/* Reminder at the top of Setup when a backup is due */
+.backup-reminder {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0.7rem 1rem;
+  border-radius: 14px;
+  background: var(--pad-offense-bg);
+  border: 1px solid var(--pad-offense-border);
+  color: var(--pad-offense-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.backup-reminder span {
+  flex: 1 1 16rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}

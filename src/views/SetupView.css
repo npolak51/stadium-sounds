@@ -99,6 +99,12 @@
   min-width: 0;
 }
 
+.setup-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 /* Existing Manage / Playlists screens inside Setup: no extra outer spacing */
 .setup-body .manage-view,
 .setup-body .playlists-view {

@@ -147,3 +147,12 @@ export function EqualizerIcon({ size = 18 }: { size?: number }) {
     </span>
   )
 }
+export const DownloadIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M12 3v12M7 10l5 5 5-5" /><path d="M5 21h14" /></Icon>
+)
+export const RestoreIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></Icon>
+)
+export const AlertIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M12 8v5" /><path d="M12 16.5v.5" /><circle cx="12" cy="12" r="9" /></Icon>
+)

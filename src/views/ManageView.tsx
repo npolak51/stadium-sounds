@@ -713,7 +713,7 @@ function AudioTab({
             Import Config
           </button>
         </div>
-        <p className="hint">Export saves players, assignments, and playlists. Import restores them (audio files stay in storage).</p>
+        <p className="hint">Export saves players, assignments, and playlists, but not the songs. For a full backup with every song, use Backup &amp; display.</p>
       </div>
     </section>
   )

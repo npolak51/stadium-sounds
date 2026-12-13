@@ -10,6 +10,7 @@ import SetupView from './views/SetupView'
 import { preloadBlobs, warmUpAudio } from './lib/audioService'
 import { useGame } from './lib/gameSettings'
 import { levelClips } from './lib/leveling'
+import { requestPersistentStorage } from './lib/backup'
 
 type Mode = 'game' | 'setup'
 
@@ -51,6 +52,11 @@ function App() {
   const [mode, setMode] = useState<Mode>('game')
   useTheme()
   useWarmAudio()
+
+  // Ask the browser to keep this app's songs and settings (Safari never shows a prompt)
+  useEffect(() => {
+    requestPersistentStorage()
+  }, [])
 
   useEffect(() => {
     window.scrollTo(0, 0)
