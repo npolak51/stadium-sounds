@@ -93,6 +93,9 @@
 }
 
 .players-table-wrap {
+  /* relative: hidden labels inside the table stay inside this scroll box instead of
+     stretching the whole page sideways on a phone */
+  position: relative;
   overflow-x: auto;
   margin-bottom: 1rem;
 }

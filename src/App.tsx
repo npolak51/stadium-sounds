@@ -11,6 +11,7 @@ import { preloadBlobs, warmUpAudio } from './lib/audioService'
 import { useGame } from './lib/gameSettings'
 import { levelClips } from './lib/leveling'
 import { requestPersistentStorage } from './lib/backup'
+import UndoToast from './components/UndoToast'
 
 type Mode = 'game' | 'setup'
 
@@ -68,6 +69,7 @@ function App() {
         <PreloadAudio />
         <div className="app">
           <UpdateBanner />
+          <UndoToast />
           {mode === 'game' ? (
             <GameView onUnlock={() => setMode('setup')} />
           ) : (

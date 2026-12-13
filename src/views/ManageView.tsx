@@ -322,7 +322,7 @@ function AudioTab({
   assignments: AudioAssignment[]
   addAssignment: (a: AudioAssignment) => void
   updateAssignment: (a: AudioAssignment) => void
-  removeAssignment: (a: AudioAssignment) => void
+  removeAssignment: (a: AudioAssignment, options?: { undoable?: boolean }) => void
   setPlaylistOrder: (a: AudioAssignment) => void
   onFilesChange: () => void
   onUploadComplete?: (uploaded: number, skipped: number) => void
@@ -669,7 +669,7 @@ function AudioTab({
               <button
                 type="button"
                 className="btn-icon-danger"
-                onClick={() => removeAssignment(a)}
+                onClick={() => removeAssignment(a, { undoable: true })}
                 aria-label="Remove assignment"
                 title="Remove assignment"
               >

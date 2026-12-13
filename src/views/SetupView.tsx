@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   DndContext,
   closestCenter,
@@ -715,6 +715,26 @@ export default function SetupView({ onDone }: { onDone: () => void }) {
   const safety = useSafetyStatus()
   const remindBackup = section !== 'display' && assignments.length > 0 && backupIsDue(safety)
 
+  // When the tabs don't fit (phones), fade the edge that has more tabs past it
+  const tabsRef = useRef<HTMLElement>(null)
+  const [tabFade, setTabFade] = useState({ left: false, right: false })
+  const updateTabFade = () => {
+    const el = tabsRef.current
+    if (!el) return
+    const left = el.scrollLeft > 2
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
+    setTabFade(f => (f.left === left && f.right === right ? f : { left, right }))
+  }
+  useEffect(() => {
+    updateTabFade()
+    window.addEventListener('resize', updateTabFade)
+    return () => window.removeEventListener('resize', updateTabFade)
+  }, [])
+  // Keep the chosen tab fully in view
+  useEffect(() => {
+    tabsRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [section])
+
   return (
     <div className="setup-view mode-page">
       <header className="mode-header">
@@ -752,7 +772,12 @@ export default function SetupView({ onDone }: { onDone: () => void }) {
         </div>
       )}
 
-      <nav className="setup-tabs" aria-label="Setup sections">
+      <nav
+        ref={tabsRef}
+        className={`setup-tabs ${tabFade.left ? 'fade-left' : ''} ${tabFade.right ? 'fade-right' : ''}`}
+        aria-label="Setup sections"
+        onScroll={updateTabFade}
+      >
         {SECTIONS.map(s => (
           <button
             key={s.id}

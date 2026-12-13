@@ -5,6 +5,7 @@ import {
   play,
   stop,
   preloadBlobs,
+  isBlobCached,
   togglePlayPause,
   seekTo,
   setVolume,
@@ -32,7 +33,8 @@ import {
   MusicIcon,
   SunIcon,
   MoonIcon,
-  ChevronDownIcon
+  ChevronDownIcon,
+  AlertIcon
 } from '../components/Icons'
 import './GameView.css'
 
@@ -485,6 +487,17 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
 
   const playablePaths = assignments.map(a => a.filePath).filter(Boolean)
 
+  // Counts sounds (every walk-up, entrance, pad and playlist song), not song files: several
+  // sounds can share one file. A sound whose file is missing from this device isn't ready.
+  const readyChip = (() => {
+    const total = playablePaths.length
+    if (total === 0) return { tone: 'is-empty', text: 'No sounds yet' }
+    if (!preloadReady) return { tone: 'is-loading', text: 'Loading sounds…' }
+    const ready = playablePaths.filter(isBlobCached).length
+    if (ready === total) return { tone: 'is-ready', text: `All ${total} sounds ready` }
+    return { tone: 'is-missing', text: `${ready} of ${total} sounds ready` }
+  })()
+
   // Preload audio blobs before enabling play. Required for iPad: play() must run synchronously
   // within user gesture; async blob fetch from IndexedDB breaks the gesture chain.
   useEffect(() => {
@@ -631,11 +644,11 @@ export default function GameView({ onUnlock }: { onUnlock: () => void }) {
           <h1 className="mode-title">Stadium Sounds</h1>
         </div>
         <div className="mode-header-actions">
-          <span className={`ready-chip ${preloadReady ? 'is-ready' : ''}`} role="status">
-            {preloadReady ? <CheckIcon size={14} /> : <span className="ready-spinner" aria-hidden="true" />}
-            {preloadReady
-              ? `${playablePaths.length ? `All ${new Set(playablePaths).size}` : 'No'} sounds ready`
-              : 'Loading sounds…'}
+          <span className={`ready-chip ${readyChip.tone}`} role="status">
+            {readyChip.tone === 'is-ready' && <CheckIcon size={14} />}
+            {readyChip.tone === 'is-missing' && <AlertIcon size={14} />}
+            {readyChip.tone === 'is-loading' && <span className="ready-spinner" aria-hidden="true" />}
+            {readyChip.text}
           </span>
           <button
             type="button"

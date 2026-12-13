@@ -36,6 +36,13 @@
   color: var(--ready-text);
 }
 
+/* Some sounds point at song files that aren't on this device */
+.ready-chip.is-missing {
+  background: var(--pad-offense-bg);
+  border-color: var(--pad-offense-border);
+  color: var(--pad-offense-text);
+}
+
 .ready-spinner {
   width: 12px;
   height: 12px;
@@ -1206,9 +1213,6 @@
   font-weight: 700;
 }
 
-.playback-btn:disabled {
-  opacity: 0.4;
-}
 
 .playback-btn.duck-btn.active {
   background: var(--jersey);
@@ -1231,6 +1235,22 @@
   font-size: 1.1rem;
   font-weight: 800;
   letter-spacing: 0.05em;
+}
+
+/* Nothing loaded yet: plain grey outlines, so it's obvious there's nothing to control */
+.playback-btn:disabled,
+.playback-btn.play-pause:disabled {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+/* FADE OUT always works; when nothing is playing it steps back to an outline */
+.playback-bar:not(.has-track) .playback-btn.stop-btn {
+  background: transparent;
+  border: 2px solid color-mix(in srgb, var(--danger) 55%, transparent);
+  color: var(--danger);
 }
 
 .playback-btn.stop-btn:active {
@@ -1326,8 +1346,8 @@
     gap: 0.85rem;
   }
 
-  .ready-chip {
-    display: none; /* the pads show their own loading state */
+  .ready-chip:not(.is-missing) {
+    display: none; /* the pads show their own loading state; a missing-file warning still shows */
   }
 
   .half-toggle > button {

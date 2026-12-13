@@ -56,10 +56,9 @@ export default function PlaylistsView() {
     await loadPlaylist(p)
   }
 
+  // No "Are you sure?": deleting offers Undo instead
   const handleDelete = (p: SavedPlaylist) => {
-    if (confirm(`Delete playlist "${p.name}"?`)) {
-      deletePlaylist(p)
-    }
+    deletePlaylist(p)
   }
 
   return (
