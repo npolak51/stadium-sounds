@@ -1,0 +1,77 @@
+.undo-toast-region {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  left: 0;
+  right: 0;
+  z-index: 1100;
+  display: flex;
+  justify-content: center;
+  padding: 0 12px;
+  pointer-events: none;
+}
+
+.undo-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(560px, 100%);
+  padding: 0.4rem 0.4rem 0.4rem 1rem;
+  border-radius: 16px;
+  background: var(--text);
+  color: var(--bg-dark);
+  box-shadow: var(--shadow);
+  animation: undo-in 0.18s ease-out;
+}
+
+.undo-toast-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.undo-toast-btn {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: none;
+  border-radius: 12px;
+  background: var(--jersey);
+  color: var(--jersey-ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+[data-theme='day'] .undo-toast-btn {
+  background: #ffb547;
+  color: #1a1203;
+}
+
+.undo-toast-close {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.75;
+}
+
+@keyframes undo-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .undo-toast {
+    animation: none;
+  }
+}

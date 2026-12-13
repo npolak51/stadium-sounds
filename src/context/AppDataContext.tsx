@@ -9,20 +9,26 @@ import {
 import type { ReactNode } from 'react'
 import type { Player, AudioAssignment, SavedPlaylist, AppConfiguration, TeamType } from '../types'
 import * as db from '../lib/db'
+import { offerUndo } from '../lib/undo'
 import { getAudioDuration, resetSoundEffectSegmentResume } from '../lib/audioService'
 
 interface AppDataContextValue {
+  /** Saved data has finished loading from this device */
+  loaded: boolean
   players: Player[]
   assignments: AudioAssignment[]
   savedPlaylists: SavedPlaylist[]
-  addPlayer: (name: string, number: string, team: TeamType) => void
+  /** Adds a player and returns their id */
+  addPlayer: (name: string, number: string, team: TeamType) => string
   updatePlayer: (player: Player, name: string, number: string, team: TeamType) => void
+  /** Deletes a player and their songs; offers Undo for a few seconds. */
   removePlayer: (player: Player) => void
   /** Save a team's lineup: these players bat in this order, everyone else on the team is on the bench. */
   setLineup: (team: TeamType, playerIdsInOrder: string[]) => void
   addAssignment: (assignment: AudioAssignment) => void
   updateAssignment: (assignment: AudioAssignment) => void
-  removeAssignment: (assignment: AudioAssignment) => void
+  /** Removes a sound. With undoable, shows "Deleted … · Undo" (use for deletes the user asked for). */
+  removeAssignment: (assignment: AudioAssignment, options?: { undoable?: boolean }) => void
   reorderPlaylist: (from: number[], to: number) => void
   reorderPlayerMusic: (orderedAssignmentIds: string[]) => void
   reorderPads: (orderedAssignmentIds: string[]) => void
@@ -31,6 +37,7 @@ interface AppDataContextValue {
   saveCurrentPlaylist: (name: string) => void
   loadPlaylist: (playlist: SavedPlaylist) => Promise<void>
   updatePlaylist: (playlist: SavedPlaylist) => void
+  /** Deletes a saved playlist; offers Undo for a few seconds. */
   deletePlaylist: (playlist: SavedPlaylist) => void
   addAssignmentsToPlaylist: (assignments: AudioAssignment[], playlistName: string) => void
   addAssignmentsToCurrentPlaylist: (assignments: AudioAssignment[]) => void
@@ -41,6 +48,23 @@ interface AppDataContextValue {
 
 const AppDataContext = createContext<AppDataContextValue | null>(null)
 
+/** Puts an item back where it was (or at the end if the list got shorter). */
+function insertAt<T>(list: T[], index: number, item: T): T[] {
+  const next = [...list]
+  next.splice(index < 0 ? next.length : Math.min(index, next.length), 0, item)
+  return next
+}
+
+/** Short name for a sound in the "Deleted … · Undo" message */
+function soundLabel(a: AudioAssignment, players: Player[]): string {
+  const who = players.find(p => p.id === a.player)?.name
+  const song = a.fileName.replace(/\.[^/.]+$/, '')
+  if (a.purpose === 'Player Music') return who ? `${who}\u2019s walk-up` : `walk-up \u201c${song}\u201d`
+  if (a.purpose === 'Pitcher Entrance') return who ? `${who}\u2019s pitcher entrance` : `entrance \u201c${song}\u201d`
+  if (a.purpose === 'Sound Effect') return `pad \u201c${a.soundEffectName || song}\u201d`
+  return `\u201c${song}\u201d from the playlist`
+}
+
 function generateId() {
   return crypto.randomUUID()
 }
@@ -50,6 +74,14 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [assignments, setAssignments] = useState<AudioAssignment[]>([])
   const [savedPlaylists, setSavedPlaylists] = useState<SavedPlaylist[]>([])
   const initRef = useRef(false)
+  const [loaded, setLoaded] = useState(false)
+  /** Set once saved data has loaded: until then the empty starting state must not be saved over it */
+  const loadedRef = useRef(false)
+  // Latest data, so a delete can remember exactly what it removed (for Undo)
+  const latest = useRef({ players, assignments, savedPlaylists })
+  useEffect(() => {
+    latest.current = { players, assignments, savedPlaylists }
+  }, [players, assignments, savedPlaylists])
 
   const loadData = useCallback(async () => {
     const [p, a, pl] = await Promise.all([
@@ -74,6 +106,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setPlayers(playersData)
     setAssignments(assignmentsData)
     setSavedPlaylists(pl)
+    loadedRef.current = true
+    setLoaded(true)
   }, [])
 
   useEffect(() => {
@@ -91,13 +125,14 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [players, assignments, savedPlaylists])
 
   useEffect(() => {
-    if (players.length || assignments.length || savedPlaylists.length) {
-      persist()
-    }
+    // Saves every change once loaded, including deleting the last player or sound
+    if (loadedRef.current) persist()
   }, [players, assignments, savedPlaylists, persist])
 
   const addPlayer = useCallback((name: string, number: string, team: TeamType = 'Varsity') => {
-    setPlayers(prev => [...prev, { id: generateId(), name, number, team }])
+    const id = generateId()
+    setPlayers(prev => [...prev, { id, name, number, team }])
+    return id
   }, [])
 
   const updatePlayer = useCallback((player: Player, name: string, number: string, team: TeamType) => {
@@ -128,10 +163,17 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const removePlayer = useCallback((player: Player) => {
+    const index = latest.current.players.findIndex(p => p.id === player.id)
+    const theirSounds = latest.current.assignments.filter(a => a.player === player.id)
     setPlayers(prev => prev.filter(p => p.id !== player.id))
     setAssignments(prev =>
       prev.filter(a => !a.player || a.player !== player.id)
     )
+    const label = [player.number && `#${player.number}`, player.name || 'player'].filter(Boolean).join(' ')
+    offerUndo(`Deleted ${label}`, () => {
+      setPlayers(prev => (prev.some(p => p.id === player.id) ? prev : insertAt(prev, index, player)))
+      setAssignments(prev => [...prev, ...theirSounds.filter(a => !prev.some(x => x.id === a.id))])
+    })
   }, [])
 
   const addAssignment = useCallback((assignment: AudioAssignment) => {
@@ -156,9 +198,15 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     )
   }, [])
 
-  const removeAssignment = useCallback((assignment: AudioAssignment) => {
+  const removeAssignment = useCallback((assignment: AudioAssignment, options?: { undoable?: boolean }) => {
+    const index = latest.current.assignments.findIndex(a => a.id === assignment.id)
     resetSoundEffectSegmentResume(assignment.id)
     setAssignments(prev => prev.filter(a => a.id !== assignment.id))
+    if (options?.undoable) {
+      offerUndo(`Deleted ${soundLabel(assignment, latest.current.players)}`, () => {
+        setAssignments(prev => (prev.some(a => a.id === assignment.id) ? prev : insertAt(prev, index, assignment)))
+      })
+    }
   }, [])
 
   const reorderPlaylist = useCallback((from: number[], to: number) => {
@@ -264,7 +312,11 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const deletePlaylist = useCallback((playlist: SavedPlaylist) => {
+    const index = latest.current.savedPlaylists.findIndex(p => p.id === playlist.id)
     setSavedPlaylists(prev => prev.filter(p => p.id !== playlist.id))
+    offerUndo(`Deleted playlist \u201c${playlist.name}\u201d`, () => {
+      setSavedPlaylists(prev => (prev.some(p => p.id === playlist.id) ? prev : insertAt(prev, index, playlist)))
+    })
   }, [])
 
   const addAssignmentsToPlaylist = useCallback(
@@ -360,6 +412,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value: AppDataContextValue = {
+    loaded,
     players,
     assignments,
     savedPlaylists,

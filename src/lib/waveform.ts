@@ -12,7 +12,8 @@ export interface Waveform {
 
 const cache = new Map<string, Promise<Waveform | null>>()
 
-function decodeAudio(data: ArrayBuffer): Promise<AudioBuffer> {
+/** Decode an audio file's bytes (also used by volume leveling). */
+export function decodeAudio(data: ArrayBuffer): Promise<AudioBuffer> {
   const AC =
     window.OfflineAudioContext ||
     (window as Window & { webkitOfflineAudioContext?: typeof OfflineAudioContext })

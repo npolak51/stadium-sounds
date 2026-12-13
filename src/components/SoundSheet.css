@@ -1,0 +1,340 @@
+/* Add sound / edit sound sheet */
+
+.ui-sheet-foot .grow-2 {
+  flex: 2;
+}
+
+.ui-sheet-note {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+}
+
+/* Song picker: Files button, search, and the songs already on this device */
+.song-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.song-picker-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.song-picker-top .btn-primary,
+.song-picker-top .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 48px;
+}
+
+.song-search {
+  flex: 1 1 14rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0 0.8rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-dark);
+  color: var(--text-muted);
+}
+
+.song-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+.song-search:focus-within {
+  border-color: var(--primary);
+}
+
+.song-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.3rem;
+  max-height: 260px;
+  overflow-y: auto;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.song-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 10px;
+}
+
+.song-list li.current {
+  background: color-mix(in srgb, var(--primary-strong) 18%, transparent);
+}
+
+.song-preview {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--success);
+}
+
+.song-choose {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-none {
+  padding: 0.75rem;
+}
+
+/* What it's for */
+.purpose-set {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.purpose-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.purpose-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 88px;
+  padding: 0.5rem;
+  border-radius: 16px;
+  border: 2px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  text-align: center;
+}
+
+.purpose-btn strong {
+  font-size: 1.02rem;
+}
+
+.purpose-btn span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.purpose-btn.active {
+  border-color: var(--primary-strong);
+  background: color-mix(in srgb, var(--primary-strong) 16%, var(--bg-elevated));
+}
+
+/* Player chips */
+.player-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.player-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: transparent;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.player-chip.missing {
+  border-color: var(--pad-offense-border);
+}
+
+.player-chip.active {
+  border-color: var(--jersey);
+  background: var(--pad-offense-bg);
+  color: var(--pad-offense-text);
+}
+
+.player-chip:disabled {
+  opacity: 0.45;
+}
+
+.chip-num {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.3rem;
+  color: var(--jersey);
+}
+
+.chip-note {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.pad-set-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.pad-set-field .seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.pad-set-field .seg button {
+  justify-content: center;
+  padding: 0 0.4rem;
+}
+
+/* Trim */
+.trim-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.trim-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.trim-head .sheet-label {
+  margin: 0;
+}
+
+.trim-times {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.trim-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.trim-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 48px;
+}
+
+.btn-success {
+  padding: 0 1.1rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--success);
+  color: var(--on-success);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.level-note {
+  margin-left: auto;
+  font-size: 0.85rem;
+}
+
+.fine-tune {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.fine-tune label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 10rem;
+}
+
+.fine-tune .input {
+  min-height: 48px;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.2rem;
+}
+
+.clean-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.8rem 1rem;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.clean-row input {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  accent-color: var(--primary-strong);
+}
+
+.clean-row > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.clean-row .muted {
+  font-size: 0.85rem;
+}
+
+@media (max-width: 600px) {
+  .pad-set-field .seg button {
+    font-size: 0.85rem;
+    padding: 0 0.2rem;
+  }
+  .purpose-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .level-note {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+}

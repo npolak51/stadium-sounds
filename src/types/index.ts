@@ -36,6 +36,8 @@ export interface AudioAssignment {
   playlistOrder?: number
   /** Position of a sound effect pad within its category (Game mode pads never move) */
   padOrder?: number
+  /** Marked as a clean (school-appropriate) version when it was added or edited */
+  clean?: boolean
 }
 
 export interface SavedPlaylist {

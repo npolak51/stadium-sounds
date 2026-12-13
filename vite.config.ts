@@ -13,10 +13,11 @@ export default defineConfig({
         name: 'Stadium Sounds',
         short_name: 'StadiumSounds',
         description: 'Stadium audio control for player walk-up music, sound effects, and playlists',
-        theme_color: '#0d1b2a',
-        background_color: '#0d1b2a',
+        theme_color: '#0a0e13',
+        background_color: '#0a0e13',
         display: 'standalone',
-        orientation: 'landscape',
+        // Portrait or landscape, whichever way the iPad is held
+        orientation: 'any',
         icons: [
           {
             src: '/app-icon.png',

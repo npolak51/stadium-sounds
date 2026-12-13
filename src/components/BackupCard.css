@@ -1,0 +1,70 @@
+/* Setup → Backup & display: storage status and full backup / restore */
+
+.backup-last {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.backup-last.due {
+  color: var(--jersey);
+}
+
+[data-theme='day'] .backup-last.due {
+  color: #8a5a00;
+}
+
+.setup-card-actions .btn-primary,
+.setup-card-actions .btn-secondary,
+.setup-card-actions .btn-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 48px;
+}
+
+.backup-note {
+  font-size: 0.85rem;
+  align-self: center;
+}
+
+.backup-note:empty {
+  display: none;
+}
+
+.backup-error {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.restore-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--bg-card));
+}
+
+/* Reminder at the top of Setup when a backup is due */
+.backup-reminder {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0.7rem 1rem;
+  border-radius: 14px;
+  background: var(--pad-offense-bg);
+  border: 1px solid var(--pad-offense-border);
+  color: var(--pad-offense-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.backup-reminder span {
+  flex: 1 1 16rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}

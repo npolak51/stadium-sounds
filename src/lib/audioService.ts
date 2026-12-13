@@ -51,8 +51,34 @@ let duckInterval: ReturnType<typeof setInterval> | null = null
 /** Bumped on every new play/preview, so event handlers of replaced audio elements do nothing. */
 let playToken = 0
 
+/**
+ * Volume leveling: a per-clip gain (linear) so every clip plays at about the same loudness.
+ * The leveling module registers the provider; 1 = unchanged.
+ */
+let clipGain = 1
+type LevelProvider = (filePath: string, startTime: number, endTime: number) => number
+let levelProvider: LevelProvider | null = null
+
+export function setLevelProvider(fn: LevelProvider | null): void {
+  levelProvider = fn
+}
+
+function levelFor(filePath: string, startTime: number, endTime: number): number {
+  try {
+    const g = levelProvider ? levelProvider(filePath, startTime, endTime) : 1
+    return Number.isFinite(g) && g > 0 ? g : 1
+  } catch {
+    return 1
+  }
+}
+
+/** True while something is actually playing (used to pause background work). */
+export function isPlaybackActive(): boolean {
+  return currentAudio != null && !currentAudio.paused
+}
+
 function targetGain(): number {
-  return globalVolume * duckFactor
+  return globalVolume * duckFactor * clipGain
 }
 
 function resetDuck(): void {
@@ -140,6 +166,33 @@ function getOrCreateAudioContext(): AudioContext {
   return audioContext
 }
 
+/**
+ * Wake the audio system before the first sound is needed. iPads keep web audio switched
+ * off until a touch asks for it, which makes the first sound of a session slow. Called on
+ * every touch/key press: it does nothing once audio is running, and wakes it again after
+ * the iPad slept or the app was in the background.
+ */
+export function warmUpAudio(): void {
+  let ctx: AudioContext
+  try {
+    ctx = getOrCreateAudioContext()
+  } catch {
+    return
+  }
+  if (ctx.state === 'running') return
+  void ctx.resume().catch(() => {})
+  // iOS also wants a sound started during the touch itself: play one silent sample
+  try {
+    const silence = ctx.createBuffer(1, 1, ctx.sampleRate)
+    const src = ctx.createBufferSource()
+    src.buffer = silence
+    src.connect(ctx.destination)
+    src.start(0)
+  } catch {
+    /* ignore */
+  }
+}
+
 async function ensureContextRunning(): Promise<void> {
   const ctx = getOrCreateAudioContext()
   if (ctx.state === 'suspended') {
@@ -180,7 +233,8 @@ function currentOutputGain(): number {
 /** Volume as the user set it (ignores duck), so the volume slider doesn't jump when ducking. */
 function reportedVolume(): number {
   if (!currentGainNode) return globalVolume
-  return duckFactor > 0 ? Math.min(1, currentGainNode.gain.value / duckFactor) : globalVolume
+  const scale = duckFactor * clipGain
+  return scale > 0 ? Math.min(1, currentGainNode.gain.value / scale) : globalVolume
 }
 
 export type PlaybackState = {
@@ -328,6 +382,7 @@ export async function play(
     stop(true)
   }
   resetDuck()
+  clipGain = levelFor(assignment.filePath, assignment.startTime, assignment.endTime)
   const token = ++playToken
   onNaturalPlaybackEnd = options?.onNaturalEnd ?? null
   let blob = getBlobForPlay(assignment.filePath)
@@ -554,6 +609,7 @@ export async function previewPlay(
 ): Promise<void> {
   stop(true)
   playToken++
+  clipGain = levelFor(filePath, startTime, endTime)
   let blob = getBlobForPlay(filePath)
   if (!blob) {
     blob = await getAudioBlob(filePath) ?? null
