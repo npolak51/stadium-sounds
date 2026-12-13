@@ -25,7 +25,7 @@ export interface GameState {
   leveling: boolean
 }
 
-export const SCHOOL_COLORS = ['#2F6FD6', '#B3261E', '#1F7A3A', '#6B3FA0', '#C2410C', '#0F766E']
+export const SCHOOL_COLORS = ['#2F6FD6', '#B3261E', '#1F7A3A', '#6B3FA0', '#C2410C', '#0F766E', '#C9A227']
 
 const KEY = 'stadium-sounds-game'
 

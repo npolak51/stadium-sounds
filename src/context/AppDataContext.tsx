@@ -16,7 +16,8 @@ interface AppDataContextValue {
   players: Player[]
   assignments: AudioAssignment[]
   savedPlaylists: SavedPlaylist[]
-  addPlayer: (name: string, number: string, team: TeamType) => void
+  /** Adds a player and returns their id */
+  addPlayer: (name: string, number: string, team: TeamType) => string
   updatePlayer: (player: Player, name: string, number: string, team: TeamType) => void
   /** Deletes a player and their songs; offers Undo for a few seconds. */
   removePlayer: (player: Player) => void
@@ -125,7 +126,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [players, assignments, savedPlaylists, persist])
 
   const addPlayer = useCallback((name: string, number: string, team: TeamType = 'Varsity') => {
-    setPlayers(prev => [...prev, { id: generateId(), name, number, team }])
+    const id = generateId()
+    setPlayers(prev => [...prev, { id, name, number, team }])
+    return id
   }, [])
 
   const updatePlayer = useCallback((player: Player, name: string, number: string, team: TeamType) => {

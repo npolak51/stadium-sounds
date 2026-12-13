@@ -70,44 +70,286 @@
   opacity: 0.7;
 }
 
+/* Three big tabs: Team · Sounds · Game day */
 .setup-tabs {
-  display: flex;
-  gap: 0.25rem;
-  overflow-x: auto;
-  border-bottom: 1px solid var(--border);
-  scrollbar-width: none;
-}
-
-.setup-tabs.fade-right {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
-}
-
-.setup-tabs.fade-left {
-  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent);
-  mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent);
-}
-
-.setup-tabs.fade-left.fade-right {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
 }
 
 .setup-tabs button {
-  flex-shrink: 0;
-  min-height: 48px;
-  padding: 0 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 0.5rem;
   border: none;
-  border-bottom: 3px solid transparent;
+  border-radius: 13px;
   background: transparent;
-  color: var(--text-muted);
-  font-size: 1rem;
+  color: var(--text-soft);
+  font-size: 1.05rem;
   font-weight: 700;
 }
 
+.setup-tabs button > span:not(.tab-badge) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .setup-tabs button.active {
+  background: var(--text);
+  color: var(--bg-dark);
+  font-weight: 800;
+}
+
+.tab-badge {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--jersey);
+  color: var(--jersey-ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-theme='day'] .tab-badge {
+  background: #ffb547;
+  color: #1a1203;
+}
+
+/* The team name in the header is a picker */
+.team-picker {
+  position: relative;
+  align-self: flex-start;
+  border-radius: 10px;
+}
+
+.team-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.team-picker-face {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  color: var(--text-muted);
+}
+
+.team-picker:focus-within {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Team tab */
+.team-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.team-summary-text {
+  flex: 1 1 16rem;
+  font-size: 0.95rem;
+  color: var(--text-soft);
+}
+
+.team-summary-text .needs {
+  color: var(--jersey);
+}
+
+[data-theme='day'] .team-summary-text .needs {
+  color: #8a5a00;
+}
+
+.team-summary .btn-primary,
+.team-summary .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 48px;
+}
+
+/* Number + name together open the player sheet */
+.player-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 48px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
   color: var(--text);
-  border-bottom-color: var(--primary-strong);
+  text-align: left;
+}
+
+.pitch-mark {
+  width: 22px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--primary-light);
+}
+
+.pitch-note {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+/* Game day checklist */
+.check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 60px;
+  padding: 0.6rem 0.6rem 0.6rem 0.9rem;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.check-row.warn {
+  background: var(--pad-offense-bg);
+  border: 1px solid var(--pad-offense-border);
+  color: var(--pad-offense-text);
+}
+
+.check-dot {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ready-bg);
+  color: var(--ready-text);
+}
+
+.check-row.info .check-dot {
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  color: var(--text-soft);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.check-row.warn .check-dot {
+  background: var(--jersey);
+  color: var(--jersey-ink);
+}
+
+[data-theme='day'] .check-row.warn .check-dot {
+  background: #ffb547;
+  color: #1a1203;
+}
+
+.check-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.check-detail {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.check-row.warn .check-detail {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.check-action {
+  flex: none;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: none;
+  border-radius: 12px;
+  background: var(--jersey);
+  color: var(--jersey-ink);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.check-row:not(.warn) .check-action {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+}
+
+[data-theme='day'] .check-row.warn .check-action,
+[data-theme='day'] .check-action-day {
+  background: #ffb547;
+  color: #1a1203;
+}
+
+/* Rarely used: kept apart at the bottom of Game day */
+.danger-card {
+  gap: 1rem;
+}
+
+.danger-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+}
+
+.danger-row > div {
+  flex: 1 1 18rem;
+}
+
+.setup-card h2.danger-title {
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.setup-card h2.danger-title.danger {
+  color: var(--danger);
+}
+
+.danger-row .btn-secondary,
+.danger-row .btn-danger-outline {
+  min-height: 48px;
 }
 
 .setup-body {
@@ -625,6 +867,37 @@
   color: var(--pad-pre-text);
 }
 
+.setup-pad {
+  flex-direction: column;
+}
+
+.setup-pad-name {
+  text-align: center;
+}
+
+.setup-pad-len {
+  font-size: 0.75rem;
+  font-weight: 700;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Long pads (full songs) are dashed, here and in Game mode */
+.setup-pad.long {
+  border-style: dashed;
+}
+
+.setup-pad.add-pad {
+  flex-direction: row;
+  gap: 0.4rem;
+  padding-left: 0.6rem;
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--text-soft);
+  font-weight: 700;
+}
+
 .setup-pad.dragging {
   z-index: 5;
   box-shadow: var(--shadow);
@@ -698,6 +971,9 @@
   .setup-tabs button:not(.active):hover {
     color: var(--text);
   }
+  .player-btn:hover .lineup-name {
+    text-decoration: underline;
+  }
   .song-chip:hover {
     border-color: var(--primary);
   }
@@ -709,6 +985,38 @@
 @media (max-width: 600px) {
   .song-chip {
     max-width: 38%;
+  }
+
+  .setup-tabs button {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 60px;
+    font-size: 0.9rem;
+  }
+
+  /* Phones: number, name and buttons on one line, the song on its own line below */
+  .lineup-row-main,
+  .bench-list li {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+    padding-top: 0.35rem;
+    padding-bottom: 0.45rem;
+  }
+
+  .lineup-row-main .song-chip,
+  .bench-list li .song-chip {
+    order: 10;
+    flex: 1 1 100%;
+    max-width: none;
+    margin-left: 36px;
+  }
+
+  .bench-list li .song-chip {
+    margin-left: 0;
+  }
+
+  .bench-btn-label {
+    display: none;
   }
 
   .lineup-order {

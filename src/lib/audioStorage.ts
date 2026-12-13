@@ -41,23 +41,26 @@ async function computeFileHash(blob: Blob): Promise<string> {
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('')
 }
 
-/** Returns true if stored, false if skipped (duplicate) */
+/**
+ * Stores a song file. stored is false when the same song was already here (it isn't stored
+ * twice); path is where the song is either way.
+ */
 export async function storeAudioFile(
   path: string,
   blob: Blob,
   fileName: string
-): Promise<{ stored: boolean }> {
+): Promise<{ stored: boolean; path: string }> {
   const db = await getAudioDB()
   const hash = await computeFileHash(blob)
 
   const existing = await db.get('hashes', hash)
-  if (existing) {
-    return { stored: false }
+  if (existing && (await db.getKey('files', existing.path))) {
+    return { stored: false, path: existing.path }
   }
 
   await db.put('files', { path, blob, fileName, hash, createdAt: Date.now() })
   await db.put('hashes', { hash, path })
-  return { stored: true }
+  return { stored: true, path }
 }
 
 export async function getAudioBlob(path: string): Promise<Blob | null> {

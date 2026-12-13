@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useAppData } from '../context/AppDataContext'
 import {
   useSafetyStatus,
-  requestPersistentStorage,
   backupIsDue,
   audioBytes,
   createBackupFile,
@@ -11,12 +10,11 @@ import {
   restoreBackup,
   formatBytes,
   daysAgo,
-  BACKUP_REMINDER_DAYS,
   type CheckedBackup
 } from '../lib/backup'
 import { stop } from '../lib/audioService'
 import type { AppConfiguration } from '../types'
-import { AlertIcon, CheckIcon, DownloadIcon, RestoreIcon } from './Icons'
+import { DownloadIcon, RestoreIcon } from './Icons'
 import './BackupCard.css'
 
 type Phase =
@@ -28,24 +26,7 @@ type Phase =
   | { kind: 'restoring'; done: number; total: number }
   | { kind: 'error'; message: string }
 
-function StatusRow({ ok, title, detail }: { ok: boolean; title: string; detail: string }) {
-  return (
-    <li className={`safety-row ${ok ? 'ok' : 'warn'}`}>
-      <span className="safety-dot" aria-hidden="true">
-        {ok ? <CheckIcon size={16} /> : <AlertIcon size={16} />}
-      </span>
-      <span className="safety-text">
-        <strong>
-          <span className="sr-only">{ok ? 'Done: ' : 'Needs attention: '}</span>
-          {title}
-        </strong>
-        <span className="muted">{detail}</span>
-      </span>
-    </li>
-  )
-}
-
-/** Storage protection, Home Screen status, and full backup / restore. */
+/** Full backup and restore. */
 export default function BackupCard() {
   const { exportConfiguration, assignments } = useAppData()
   const safety = useSafetyStatus()
@@ -103,61 +84,23 @@ export default function BackupCard() {
     }
   }
 
-  const due = backupIsDue(safety)
-  const backupDetail =
+  const lastLine =
     safety.lastBackup == null
-      ? 'One file with every song, clip time, player, lineup, pad, playlist and setting.'
-      : due
-        ? `Last backup ${daysAgo(safety.lastBackup)}. Back up again after any changes.`
-        : `Last backup ${daysAgo(safety.lastBackup)}.`
+      ? 'No backup yet.'
+      : `Last backup ${daysAgo(safety.lastBackup)}${backupIsDue(safety) ? ' · time for a new one' : ''}.`
 
   return (
-    <section className="setup-card" aria-labelledby="backup-h">
+    <section className="setup-card" id="backup" aria-labelledby="backup-h">
       <div className="setup-card-header">
         <div>
-          <h2 id="backup-h">Keep your setup safe</h2>
-          <p className="muted">Your songs live only on this device until you back them up.</p>
+          <h2 id="backup-h">Backup</h2>
+          <p className="muted">
+            One file with everything: songs, clip times, players, lineups, pads, playlists and settings. Save it to Files
+            or iCloud Drive to rebuild this iPad, or set up a new one, in a minute.
+          </p>
         </div>
       </div>
-
-      <ul className="safety-list">
-        <StatusRow
-          ok={safety.standalone}
-          title={safety.standalone ? 'Opened from the Home Screen' : 'Open this app from your Home Screen'}
-          detail={
-            safety.standalone
-              ? 'It runs full screen with its own storage.'
-              : 'In Safari tap Share, then Add to Home Screen, and use that icon from now on. In a Safari tab, songs can be cleared after a week without a visit.'
-          }
-        />
-        <StatusRow
-          ok={safety.protection === 'protected'}
-          title={
-            safety.protection === 'protected'
-              ? 'Storage protected'
-              : safety.protection === 'checking'
-                ? 'Checking storage protection…'
-                : 'Storage not protected yet'
-          }
-          detail={
-            safety.protection === 'protected'
-              ? 'This device agreed to keep the app’s songs and settings.'
-              : safety.protection === 'unsupported'
-                ? 'This browser can’t promise to keep storage. Keep a recent backup.'
-                : 'The browser decides this. Opening from the Home Screen helps; keep a recent backup either way.'
-          }
-        />
-        <StatusRow
-          ok={!due}
-          title={safety.lastBackup == null ? 'No backup yet' : due ? `Backup is over ${BACKUP_REMINDER_DAYS} days old` : 'Backup is recent'}
-          detail={backupDetail}
-        />
-      </ul>
-      {safety.protection === 'not-protected' && (
-        <button type="button" className="btn-link safety-retry" onClick={() => requestPersistentStorage()}>
-          Ask again to protect storage
-        </button>
-      )}
+      <p className={`backup-last ${backupIsDue(safety) ? 'due' : ''}`}>{lastLine}</p>
 
       {phase.kind === 'confirm' ? (
         <div className="restore-confirm" role="alertdialog" aria-labelledby="restore-q">

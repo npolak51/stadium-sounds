@@ -8,7 +8,7 @@ import { UpdateBanner } from './components/UpdateBanner'
 import GameView from './views/GameView'
 import SetupView from './views/SetupView'
 import { preloadBlobs, warmUpAudio } from './lib/audioService'
-import { useGame } from './lib/gameSettings'
+import { useGame, textOn } from './lib/gameSettings'
 import { levelClips } from './lib/leveling'
 import { requestPersistentStorage } from './lib/backup'
 import UndoToast from './components/UndoToast'
@@ -42,6 +42,10 @@ function useTheme() {
     const root = document.documentElement
     root.dataset.theme = theme
     root.style.setProperty('--school', accent)
+    // Light school colors (gold) get dark text, and a deeper shade where the color is used as text
+    const light = textOn(accent) !== '#FFFFFF'
+    root.style.setProperty('--on-school', light ? '#0A0E13' : '#FFFFFF')
+    root.style.setProperty('--school-deep', light ? `color-mix(in srgb, ${accent} 55%, black)` : accent)
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', theme === 'day' ? '#F3F1EC' : '#0A0E13')

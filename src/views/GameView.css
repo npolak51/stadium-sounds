@@ -179,7 +179,7 @@
 
 .half-toggle > button.active {
   background: var(--primary-strong);
-  color: white;
+  color: var(--on-school);
   font-weight: 800;
 }
 
@@ -942,7 +942,7 @@
 .icon-btn.active {
   background: var(--primary-strong);
   border-color: var(--primary-strong);
-  color: white;
+  color: var(--on-school);
 }
 
 .icon-btn-badge {
@@ -1224,7 +1224,7 @@
   min-width: 64px;
   border: none;
   background: var(--primary-strong);
-  color: white;
+  color: var(--on-school);
 }
 
 .playback-btn.stop-btn {

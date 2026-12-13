@@ -73,7 +73,11 @@
 :root {
   /* School color: set from Setup → Display (App puts it in --school) */
   --school: #2f6fd6;
-  --primary-strong: var(--school);   /* behind white text; every swatch is ≥4.5:1 */
+  /* Text on the school color: white, or near-black for light colors like gold (set by App) */
+  --on-school: #ffffff;
+  /* The school color dark enough to use as text on white (day theme) */
+  --school-deep: var(--school);
+  --primary-strong: var(--school);   /* behind --on-school text */
   --primary-strong-hover: color-mix(in srgb, var(--school) 82%, black);
   --primary: color-mix(in srgb, var(--school) 70%, white);
   --primary-light: color-mix(in srgb, var(--school) 50%, white);
@@ -86,8 +90,8 @@
 }
 
 [data-theme='day'] {
-  --primary: var(--school);
-  --primary-light: color-mix(in srgb, var(--school) 85%, black);
+  --primary: var(--school-deep);
+  --primary-light: color-mix(in srgb, var(--school-deep) 85%, black);
 }
 
 body {
@@ -198,7 +202,7 @@ body {
 .btn-primary {
   background: var(--primary-strong);
   border: 1px solid var(--primary-strong);
-  color: white;
+  color: var(--on-school);
 }
 
 .btn-secondary {

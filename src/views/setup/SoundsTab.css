@@ -1,0 +1,283 @@
+/* Setup → Sounds */
+
+.sounds-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.sounds-toolbar .song-search {
+  background: var(--bg-card);
+  min-height: 52px;
+}
+
+.add-sound-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 52px;
+  padding: 0 1.3rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.setup-card .needs {
+  color: var(--jersey);
+}
+
+[data-theme='day'] .setup-card .needs {
+  color: #8a5a00;
+}
+
+/* One sound per row: tap the row to edit, play button to preview */
+.sound-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.sound-rows li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding-right: 0.35rem;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.sound-row {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 56px;
+  padding: 0.3rem 0.5rem 0.3rem 0.6rem;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.sound-row.static {
+  cursor: default;
+}
+
+.sound-who {
+  flex: 0 1 11rem;
+  min-width: 0;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sound-song {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sound-song.add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--jersey);
+  font-weight: 700;
+}
+
+[data-theme='day'] .sound-song.add {
+  color: #8a5a00;
+}
+
+.sound-meta {
+  flex: none;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sound-level {
+  flex: none;
+  min-width: 4.2rem;
+  text-align: right;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.break-num {
+  width: 1.6rem;
+  flex: none;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.row-preview,
+.row-remove {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text);
+}
+
+.row-preview {
+  color: var(--success);
+}
+
+.row-remove {
+  border-color: transparent;
+  color: var(--text-muted);
+}
+
+.show-more {
+  align-self: flex-start;
+  min-height: 44px;
+}
+
+/* Pitcher entrances */
+.entrance-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.6rem;
+}
+
+.entrance-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  min-height: 80px;
+  padding: 0.6rem 0.8rem;
+  border-radius: 14px;
+  border: 1.5px solid var(--pad-defense-border);
+  background: var(--pad-defense-bg);
+  color: var(--pad-defense-text);
+  text-align: left;
+}
+
+.entrance-tile.add {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--text-soft);
+  font-weight: 700;
+}
+
+.entrance-who {
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+.entrance-song {
+  max-width: 100%;
+  font-size: 0.85rem;
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Saved playlists */
+.playlist-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.6rem;
+}
+
+.playlist-card {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 64px;
+  padding: 0.5rem 0.6rem 0.5rem 0.9rem;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.playlist-card-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.playlist-card-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playlist-card-text .muted {
+  font-size: 0.85rem;
+}
+
+.setup-card .setup-card-actions .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 48px;
+}
+
+@media (max-width: 600px) {
+  /* Phones: who and when on the first line, the song and leveling below */
+  .sound-row {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    padding-top: 0.45rem;
+    padding-bottom: 0.45rem;
+  }
+  .sound-who {
+    flex: 1 1 0;
+  }
+  .sound-song {
+    order: 5;
+    flex: 1 1 0;
+    font-size: 0.9rem;
+  }
+  .sound-level {
+    order: 6;
+    min-width: 0;
+  }
+  .sound-row::after {
+    content: '';
+    order: 4;
+    flex-basis: 100%;
+  }
+  .sound-rows .jersey-badge {
+    align-self: flex-start;
+  }
+  .add-sound-btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+@media (hover: hover) {
+  .sound-row:not(.static):hover .sound-song,
+  .entrance-tile:hover .entrance-who {
+    text-decoration: underline;
+  }
+}

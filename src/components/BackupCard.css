@@ -1,64 +1,16 @@
 /* Setup → Backup & display: storage status and full backup / restore */
 
-.safety-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
+.backup-last {
+  font-size: 0.95rem;
+  font-weight: 700;
 }
 
-.safety-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.7rem 0.85rem;
-  border-radius: 14px;
-  background: var(--bg-elevated);
+.backup-last.due {
+  color: var(--jersey);
 }
 
-.safety-row.warn {
-  background: var(--pad-offense-bg);
-  border: 1px solid var(--pad-offense-border);
-}
-
-.safety-dot {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--ready-bg);
-  color: var(--ready-text);
-}
-
-.safety-row.warn .safety-dot {
-  background: var(--jersey);
-  color: var(--jersey-ink);
-}
-
-.safety-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 0.9rem;
-  line-height: 1.4;
-}
-
-.safety-row.warn .safety-text strong {
-  color: var(--pad-offense-text);
-}
-
-.safety-row.warn .safety-text .muted {
-  color: var(--pad-offense-text);
-  opacity: 0.85;
-}
-
-.safety-retry {
-  align-self: flex-start;
+[data-theme='day'] .backup-last.due {
+  color: #8a5a00;
 }
 
 .setup-card-actions .btn-primary,
