@@ -5,7 +5,8 @@ import type { TeamType } from '../types'
 import type { LineupSize } from './lineup'
 
 export type Theme = 'night' | 'day'
-export type Half = 'batting' | 'fielding'
+/** Which part of the game Game mode is showing (stored as `half` for older saved settings) */
+export type Half = 'prepost' | 'batting' | 'fielding'
 
 export interface GameState {
   team: TeamType

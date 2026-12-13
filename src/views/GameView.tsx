@@ -35,7 +35,8 @@ import {
   MoonIcon,
   ChevronDownIcon,
   AlertIcon,
-  GearIcon
+  GearIcon,
+  FlagIcon
 } from '../components/Icons'
 import type { SetupTab } from './SetupView'
 import { useSafetyStatus } from '../lib/backup'
@@ -480,35 +481,15 @@ function ProgressRing({ progress, size = 26 }: { progress: number; size?: number
 }
 
 /**
- * One sound pad. Short pads play on a tap. Long pads (full songs) start only after a ~0.6 s
- * hold, so a stray tap can't start the anthem. The sound starts when the finger lifts: iPad
- * only lets audio start from a touch, not from a timer.
+ * Press-and-hold to start a long song (~0.6 s), so a stray tap can't start the anthem.
+ * The sound starts when the finger lifts: iPad only lets audio start from a touch, not a timer.
  */
-function Pad({
-  assignment,
-  kind,
-  isActive,
-  progress,
-  disabled,
-  onPlay
-}: {
-  assignment: AudioAssignment
-  kind: string
-  isActive: boolean
-  progress: number
-  disabled: boolean
-  onPlay: () => void
-}) {
-  const seconds = Math.max(0, assignment.endTime - assignment.startTime)
-  const long = seconds > LONG_PAD_SECONDS
+function useHoldToPlay(onPlay: () => void, disabled: boolean, isActive: boolean) {
   const [holding, setHolding] = useState(false)
   const [armed, setArmed] = useState(false)
   const [hint, setHint] = useState(false)
   const timer = useRef<number | null>(null)
   const hintTimer = useRef<number | null>(null)
-  const name = assignment.soundEffectName || stripExt(assignment.fileName)
-  const length = `${Math.floor(seconds / 60)}:${Math.round(seconds % 60).toString().padStart(2, '0')}`
-
   const reset = () => {
     if (timer.current) clearTimeout(timer.current)
     timer.current = null
@@ -522,8 +503,7 @@ function Pad({
     },
     []
   )
-
-  const longHandlers = {
+  const handlers = {
     onPointerDown: () => {
       if (disabled) return
       reset()
@@ -554,13 +534,40 @@ function Pad({
       }
     }
   }
+  return { holding, armed, hint, handlers }
+}
 
+const lengthOf = (a: AudioAssignment) => {
+  const s = Math.max(0, a.endTime - a.startTime)
+  return `${Math.floor(s / 60)}:${Math.round(s % 60).toString().padStart(2, '0')}`
+}
+
+/** One sound pad. Short pads play on a tap; long ones (full songs) need a hold. */
+function Pad({
+  assignment,
+  kind,
+  isActive,
+  progress,
+  disabled,
+  onPlay
+}: {
+  assignment: AudioAssignment
+  kind: string
+  isActive: boolean
+  progress: number
+  disabled: boolean
+  onPlay: () => void
+}) {
+  const long = assignment.endTime - assignment.startTime > LONG_PAD_SECONDS
+  const { holding, armed, hint, handlers } = useHoldToPlay(onPlay, disabled, isActive)
+  const name = assignment.soundEffectName || stripExt(assignment.fileName)
+  const length = lengthOf(assignment)
   return (
     <button
       type="button"
       className={`pad pad-${kind} ${long ? 'long' : ''} ${isActive ? 'active' : ''} ${holding ? 'holding' : ''} ${armed ? 'armed' : ''}`}
       onClick={long ? undefined : onPlay}
-      {...(long ? longHandlers : {})}
+      {...(long ? handlers : {})}
       disabled={disabled}
       aria-pressed={isActive}
       aria-label={`${name}, ${length}${long ? '. Long song: press and hold to start' : ''}`}
@@ -570,6 +577,54 @@ function Pad({
       <span className="pad-label">{name}</span>
       <span className="pad-len">{hint ? 'Hold to start' : armed ? 'Release to play' : long ? `${length} · hold` : length}</span>
     </button>
+  )
+}
+
+/** Pre/Postgame: the anthem gets its own big card, always started with a hold */
+function CeremonyCard({
+  assignment,
+  isActive,
+  playbackState,
+  disabled,
+  onPlay
+}: {
+  assignment: AudioAssignment
+  isActive: boolean
+  playbackState: PlaybackState | null
+  disabled: boolean
+  onPlay: () => void
+}) {
+  const { holding, armed, hint, handlers } = useHoldToPlay(onPlay, disabled, isActive)
+  const name = assignment.soundEffectName || stripExt(assignment.fileName)
+  return (
+    <section className="ceremony-card" aria-label={name}>
+      <div className="ceremony-text">
+        <span className="label-caps">Ceremony</span>
+        <h2 className="ceremony-name">{name}</h2>
+        <span className="ceremony-meta">
+          {isActive && playbackState
+            ? `Playing · ${formatTime(playbackState.currentTime)} / ${formatTime(playbackState.currentTime + playbackState.remainingTime)}`
+            : `${lengthOf(assignment)} · full song · hold to start so a stray tap can’t`}
+        </span>
+      </div>
+      {isActive ? (
+        <span className="ceremony-playing" role="status">
+          <EqualizerIcon /> Playing
+        </span>
+      ) : (
+        <button
+          type="button"
+          className={`ceremony-play ${holding ? 'holding' : ''} ${armed ? 'armed' : ''}`}
+          disabled={disabled}
+          aria-label={`Press and hold to play ${name}`}
+          {...handlers}
+        >
+          <span className="pad-hold-fill" aria-hidden="true" />
+          <PlayIcon size={22} />
+          <span>{hint ? 'Press and hold' : armed ? 'Release to play' : 'Hold to play'}</span>
+        </button>
+      )}
+    </section>
   )
 }
 
@@ -592,8 +647,6 @@ export default function GameView({ onUnlock }: { onUnlock: (tab?: SetupTab) => v
   const [currentPlayingPitcherEntranceId, setCurrentPlayingPitcherEntranceId] = useState<string | null>(null)
   const [currentPlayingSoundEffectId, setCurrentPlayingSoundEffectId] = useState<string | null>(null)
   const [currentPlayingPlaylistId, setCurrentPlayingPlaylistId] = useState<string | null>(null)
-  // Pads follow the half-inning (Offense / Defense) unless Pre/Postgame is picked
-  const [showPrePost, setShowPrePost] = useState(false)
   const [shuffleEnabled, setShuffleEnabled] = useState(true)
   const [repeatMode, setRepeatMode] = useState<'None' | 'All' | 'One'>('All')
   const [showSongs, setShowSongs] = useState(false)
@@ -652,20 +705,21 @@ export default function GameView({ onUnlock }: { onUnlock: (tab?: SetupTab) => v
     setSubSpot(null)
   }
 
-  const halfCategory: SoundEffectCategory = half === 'batting' ? 'Offense' : 'Defense'
-  const padCategory: SoundEffectCategory = showPrePost ? 'Pre/Postgame' : halfCategory
-  const countIn = (cat: SoundEffectCategory) =>
-    soundEffects.filter(a => a.soundEffectCategory === cat).length
-  const pads = soundEffects
+  const padCategory: SoundEffectCategory =
+    half === 'prepost' ? 'Pre/Postgame' : half === 'batting' ? 'Offense' : 'Defense'
+  /** The anthem gets its own card in Pre/Postgame instead of a pad */
+  const isCeremony = (a: AudioAssignment) => /anthem/i.test(a.soundEffectName || a.fileName)
+  const inCategory = soundEffects
     .filter(a => a.soundEffectCategory === padCategory)
     .sort(
       (a, b) =>
         (a.padOrder ?? Infinity) - (b.padOrder ?? Infinity) ||
         (a.soundEffectName || a.fileName).localeCompare(b.soundEffectName || b.fileName)
     )
+  const ceremonies = half === 'prepost' ? inCategory.filter(isCeremony) : []
+  const pads = half === 'prepost' ? inCategory.filter(a => !isCeremony(a)) : inCategory
 
   const setHalf = (h: Half) => {
-    setShowPrePost(false)
     updateGame({ half: h })
   }
 
@@ -913,7 +967,16 @@ export default function GameView({ onUnlock }: { onUnlock: (tab?: SetupTab) => v
         </div>
       )}
 
-      <div className="half-toggle" role="group" aria-label="Half inning">
+      <div className="half-toggle" role="group" aria-label="Game phase">
+        <button
+          type="button"
+          className={half === 'prepost' ? 'active' : ''}
+          aria-pressed={half === 'prepost'}
+          onClick={() => setHalf('prepost')}
+        >
+          <FlagIcon size={18} />
+          Pre/Postgame
+        </button>
         <button
           type="button"
           className={half === 'batting' ? 'active' : ''}
@@ -930,11 +993,22 @@ export default function GameView({ onUnlock }: { onUnlock: (tab?: SetupTab) => v
           onClick={() => setHalf('fielding')}
         >
           <BallIcon size={18} />
-          We're in the field
+          In the field
         </button>
       </div>
 
-      {half === 'batting' ? (
+      {half === 'prepost' ? (
+        ceremonies.map(a => (
+          <CeremonyCard
+            key={a.id}
+            assignment={a}
+            isActive={currentPlayingSoundEffectId === a.id && current?.id === a.id}
+            playbackState={playbackState}
+            disabled={!preloadReady}
+            onPlay={() => void playAssignment(a)}
+          />
+        ))
+      ) : half === 'batting' ? (
         <section className="hero-card" aria-label="Now batting">
           {atBatPlayer ? (
             <>
@@ -1083,31 +1157,15 @@ export default function GameView({ onUnlock }: { onUnlock: (tab?: SetupTab) => v
         </section>
       )}
 
-      <section className="pads-section" aria-label="Sound pads">
+      <section className="pads-section" aria-label={half === 'prepost' ? 'Other sounds' : `${padCategory} pads`}>
         <div className="pads-header">
-          <div className="pad-tabs" role="group" aria-label="Pad set">
-            <button
-              type="button"
-              className={!showPrePost ? 'active' : ''}
-              aria-pressed={!showPrePost}
-              onClick={() => setShowPrePost(false)}
-            >
-              {halfCategory}
-              <span className="pad-tab-count">{countIn(halfCategory)}</span>
-            </button>
-            <button
-              type="button"
-              className={showPrePost ? 'active' : ''}
-              aria-pressed={showPrePost}
-              onClick={() => setShowPrePost(true)}
-            >
-              Pre/Postgame
-              <span className="pad-tab-count">{countIn('Pre/Postgame')}</span>
-            </button>
-          </div>
+          <h2 className="pads-title">
+            {half === 'prepost' ? 'Other sounds' : padCategory}
+            <span className="pad-tab-count">{pads.length}</span>
+          </h2>
           <span className="pads-hint">
-            {showPrePost
-              ? 'Pre/Postgame pads'
+            {half === 'prepost'
+              ? 'Pre/Postgame pads from Setup → Sounds'
               : half === 'batting'
                 ? 'Defense pads appear when you take the field'
                 : 'Offense pads appear when you bat'}
@@ -1135,19 +1193,23 @@ export default function GameView({ onUnlock }: { onUnlock: (tab?: SetupTab) => v
             )
           })}
           {pads.length === 0 && (
-            <p className="empty-hint">No {padCategory} pads yet. Add them in Setup → Sounds.</p>
+            <p className="empty-hint">
+              {half === 'prepost'
+                ? 'No Pre/Postgame pads yet. Add the anthem, a starting lineup song or a welcome in Setup → Sounds (Pad → Pre/Postgame).'
+                : `No ${padCategory} pads yet. Add them in Setup → Sounds.`}
+            </p>
           )}
         </div>
       </section>
 
-      <section className="break-section" aria-label="Inning break music">
+      <section className="break-section" aria-label={half === 'prepost' ? 'Warm-up music' : 'Inning break music'}>
         <div className="break-row">
           {isPlaylistMode ? (
             <div className="break-now">
               <EqualizerIcon />
               <span className="break-now-text">
                 <span className="label-caps">
-                  Inning break
+                  {half === 'prepost' ? 'Warm-up music' : 'Inning break'}
                   {breakRun && (
                     <>
                       {' · '}
@@ -1173,7 +1235,7 @@ export default function GameView({ onUnlock }: { onUnlock: (tab?: SetupTab) => v
               disabled={!preloadReady || playlistItems.length === 0}
             >
               <ShuffleIcon size={20} />
-              Inning break music
+              {half === 'prepost' ? 'Warm-up music' : 'Inning break music'}
               <span className="break-sub">
                 {playlistItems.length
                   ? `· ${shuffleEnabled ? 'shuffles, ' : ''}fades out at next walk-up`

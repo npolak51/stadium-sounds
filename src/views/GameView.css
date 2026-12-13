@@ -1811,3 +1811,115 @@
     background: var(--bg-hover);
   }
 }
+
+/* ---------- Pre/Postgame ---------- */
+.pads-title {
+  margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.75rem;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.pads-title .pad-tab-count {
+  font-family: inherit;
+  font-size: 1.1rem;
+  color: var(--text-muted);
+}
+
+.ceremony-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+}
+
+.ceremony-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ceremony-name {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.ceremony-meta {
+  font-size: 0.9rem;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.ceremony-play {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 11rem;
+  min-height: 80px;
+  padding: 0 1.2rem;
+  border-radius: 18px;
+  border: 2px solid var(--success);
+  background: var(--ready-bg);
+  color: var(--ready-text);
+  font-size: 1.1rem;
+  font-weight: 800;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.ceremony-play > :not(.pad-hold-fill) {
+  position: relative;
+}
+
+.ceremony-play.holding .pad-hold-fill {
+  width: 100%;
+  transition: width 0.6s linear;
+}
+
+.ceremony-play.armed {
+  background: var(--success);
+  color: var(--on-success);
+}
+
+.ceremony-playing {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 80px;
+  padding: 0 1.2rem;
+  border-radius: 18px;
+  background: var(--success);
+  color: var(--on-success);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+@media (max-width: 600px) {
+  .ceremony-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ceremony-play,
+  .ceremony-playing {
+    justify-content: center;
+  }
+}

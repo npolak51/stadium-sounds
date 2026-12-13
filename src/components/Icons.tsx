@@ -168,3 +168,6 @@ export const ChecklistIcon = (p: IconProps) => (
 export const SearchIcon = (p: IconProps) => (
   <Icon {...p}><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></Icon>
 )
+export const FlagIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M4 22V4" /><path d="M4 4h13l-3 4 3 4H4" /></Icon>
+)

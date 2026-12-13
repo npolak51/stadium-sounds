@@ -148,7 +148,7 @@ export default function PadsSection({
             ? 'Shown in Game mode when you’re batting.'
             : category === 'Defense'
               ? 'Shown in Game mode when you’re in the field.'
-              : 'Shown in Game mode’s Pre/Postgame section.'}{' '}
+              : 'Shown when Game mode is on Pre/Postgame. A pad with “anthem” in its name gets its own big card there.'}{' '}
           Dashed pads are long (over {LONG_SECONDS} s).
         </p>
       )}
